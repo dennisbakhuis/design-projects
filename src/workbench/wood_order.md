@@ -19,7 +19,7 @@ Beuken gestoomd & geschuurd 52/42/27 mm = €1.380/m³ · Eiken balk 8×8 cm = �
    - Regel 1 + 2 = werkblad. Niet zagen; lijmen en afkorten gebeurt thuis. Vragen of de kanten **lijmklaar** (strak geschaafd) geleverd kunnen worden.
 
 3. **Eiken balk 80 × 80 mm — ≈ 10,7 m** — €9,15/m — **≈ €97,91**
-   - Poten én alle frame-onderdelen uit dezelfde balk; de houthandel kort af op maat (eiken balken op lengte zagen is hun eigen service):
+   - Poten én alle frame-onderdelen uit dezelfde balk. Zelf afkorten (zie "Wie zaagt wat"); de houthandel levert 3× 3100 + 1× ca. 1400:
      - 6× **995** — poten
      - 1× **1820** — achter-apron segment A (linker muurpoot ↔ middenpoot)
      - 1× **540** — achter-apron segment B (middenpoot ↔ rechter muurpoot)
@@ -52,12 +52,12 @@ Beuken gestoomd & geschuurd 52/42/27 mm = €1.380/m³ · Eiken balk 8×8 cm = �
 
 | | Houthandel | Zelf (DeWalt DCS571, 38 mm zaagdiepte) |
 |---|---|---|
-| Eiken balk (regel 3) | **11 afkortsnedes** op maat — hun eigen service | niets (80 mm gaat niet met deze zaag) |
+| Eiken balk (regel 3) | niets — hele balken | **11 afkortsnedes** — niet met de DCS571 (38 mm diepte, 2 × 38 < 80): afkortzaag ≥ 216 mm of een scherpe handzaag met zaaggeleider |
 | Regels 42 × 150 (regel 4) | niets | 4 afkortsnedes, elk in twee gangen (42 > 38 mm) |
 | Latten + apron (regel 5) | **12 langssnedes** (4 + 1 per plank) — vragen; zo niet: | zelf scheuren, 27 mm past in één gang; afkorten 32 latten + apron |
 | Werkblad (regel 1–2) | eventueel kanten lijmklaar schaven | lijmen, afkorten op 2700 en L-uitsparing in twee gangen |
 
-Als de houthandel géén langszaagwerk doet, blijft alles binnen het bereik van de eigen zaag: de enige snedes die dan nog nodig zijn, zijn in 27 mm en 42 mm hout. Een (schuif)afkortzaag van 216/254 mm blijft een nuttige aanschaf voor het afkortwerk, maar is niet meer noodzakelijk.
+Alle afkortwerk zelf, zodat de houthandel niets te veel wegzaagt. Als de houthandel géén langszaagwerk doet, zijn de enige langssnedes die overblijven in 27 mm hout (latten + apron-strook), binnen bereik van de DCS571. De 11 oak-snedes zijn het enige werk dat deze zaag niet aankan: een (schuif)afkortzaag van 216/254 mm doet ze in één gang en is de logische aanschaf; een handzaag met geleider kan ook.
 
 ---
 

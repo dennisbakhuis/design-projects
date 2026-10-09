@@ -1,13 +1,13 @@
 **Aan:** info@fijnhoutdrenthe.nl
-**Onderwerp:** Offerte beuken + eiken balk, incl. afkorten — werkbank
+**Onderwerp:** Offerte beuken + eiken balk — werkbank
 
 Beste Fijnhout Drenthe,
 
-Ik wil graag onderstaand hout bestellen (prijslijst 10-04-2026) en vraag een offerte inclusief zaagwerk en bezorging in Noord-Nederland. Alle maten in mm, dikte × breedte × lengte.
+Ik wil graag onderstaand hout bestellen (prijslijst 10-04-2026) en vraag een offerte inclusief bezorging in Noord-Nederland. Alle maten in mm, dikte × breedte × lengte.
 
 **Eiken balk 80 × 80**
 
-1. Graag afgekort op maat: **6× 995, 1× 1820, 1× 540, 2× 590, 1× 790** (≈ 10,7 m totaal; 3 balken van 3100 + 1 van ca. 1400).
+1. **3× 3100 mm + 1× ca. 1400 mm** (≈ 10,7 m). Niet zagen; het afkorten doe ik zelf.
 
 **Beuken gestoomd & geschuurd**
 
@@ -16,7 +16,7 @@ Ik wil graag onderstaand hout bestellen (prijslijst 10-04-2026) en vraag een off
 4. 1× 42 × 150 × 3000 — niet zagen.
 5. 3× 27 × 200 × 3000 — in de lengte scheuren, per plank: 4 stroken van 30 mm + 1 strook van 40 mm.
 
-Het afkorten van het beuken doe ik zelf. Het langszagen van regel 5 en het schaven van de bladkanten zijn een vraag, geen voorwaarde: als jullie dat niet doen, hoor ik het graag en neem ik die planken ongezaagd af. Graag ook de levertijd.
+Alle afkortwerk doe ik zelf. Het langszagen van regel 5 en het schaven van de bladkanten zijn een vraag, geen voorwaarde: als jullie dat niet doen, hoor ik het graag en neem ik die planken ongezaagd af. Graag ook de levertijd.
 
 Met vriendelijke groet,
 Dennis Bakhuis
