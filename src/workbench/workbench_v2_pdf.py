@@ -54,12 +54,16 @@ from workbench.workbench_v2 import (
     EXT_LENGTH,
     FILLET_RADIUS,
     FRONT_APRON_HEIGHT,
+    FRONT_APRON_SCREW_LENGTH,
+    FRONT_APRON_THICKNESS,
     LEG_DEPTH,
     LEG_HEIGHT,
     LEG_WIDTH,
+    POCKET_SCREW_LENGTH,
     SHORT_SLAT_HEIGHT,
     SLAT_DEPTH,
     SLAT_HEIGHT,
+    SLAT_RAIL_HEIGHT,
     SLAT_RAIL_THICKNESS,
     SLAT_WIDTH,
     STRETCHER_HEIGHT,
@@ -277,8 +281,11 @@ def page_title(c, page_num, total_pages, iso_rl):
         ("Height", f"{LEG_HEIGHT + TABLE_THICKNESS} mm"),
         ("Primary material", "Solid timber, European standard sizes"),
         ("Leg section", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
-        ("Stretchers / Aprons", f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm steamed beech"),
-        ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {STRETCHER_HEIGHT} mm beech (recessed slat wall)"),
+        (
+            "Stretchers / Aprons",
+            f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm oak beam, same as legs",
+        ),
+        ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm beech board, un-ripped"),
         ("Back", "3 legs + apron, levelled on legs; screwed to wall (anti-rack)"),
         ("Slat panels", "30 × 27 mm, even ~11 mm gaps"),
         ("Twinset storage", "6× D12 twinsets (3 cols × 2 rows)"),
@@ -574,8 +581,10 @@ IKEA_STEPS = [
         "title": "Step 1 — Build & Mount the Wall-Side Back Frame",
         "icon": "1",
         "bullets": [
-            f"Cut all 6 legs to {LEG_HEIGHT} mm from {LEG_WIDTH}×{LEG_DEPTH} mm oak. "
-            "Cut the two back aprons to length (seg A and seg B, see BOM).",
+            f"All frame members are the same {LEG_WIDTH}×{LEG_DEPTH} mm oak beam as the "
+            f"legs — have the yard cut the 6 legs ({LEG_HEIGHT} mm) and the beam pieces "
+            "to the BOM lengths. Lay out the 3 back legs and the two back aprons (seg A, "
+            "seg B).",
             "Lay the 3 back legs out and pocket-screw the two back aprons between them: "
             "seg A between the left and middle leg, seg B between the middle and right "
             "leg — back faces flush with the wall side, top edges flush with the leg tops.",
@@ -590,7 +599,7 @@ IKEA_STEPS = [
         "parts": [
             f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (back)",
             f"Back apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  2 (seg A, seg B)",
-            "Pocket screw 50 mm  ×  8",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  8",
             "Wall screw 6×80 mm  ×  6 (anti-rack)",
         ],
     },
@@ -602,17 +611,18 @@ IKEA_STEPS = [
             "Stand the three floor legs (front-left and the two extension legs) "
             "against the levelled back frame.",
             "Tie EACH floor leg straight back to a wall leg at the top so none stands "
-            "free: the left side apron, the ext-left top rail (42 mm slat rail, flush "
-            "with the inner face of the leg column) and the right-side top rail.",
+            "free: the left side apron, the ext-left top rail (42×150 slat rail, full "
+            "board width, flush with the inner face of the leg column) and the right-side "
+            "top rail.",
             "Pocket-screwed, butting the leg faces. The levelled back sets the height; "
             "check each leg is plumb as you screw it home.",
         ],
         "parts": [
             f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (floor)",
             f"Apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  1 (left)",
-            f"Ext-left top rail {SLAT_RAIL_THICKNESS}×{STRETCHER_HEIGHT} mm  ×  1 (slat rail)",
+            f"Ext-left top rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  1 (slat rail)",
             f"Right top rail {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  1",
-            "Pocket screw 50 mm  ×  12",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  12",
         ],
     },
     {
@@ -620,23 +630,25 @@ IKEA_STEPS = [
         "title": "Step 3 — Fit the Front Apron & Front Rail",
         "icon": "3",
         "bullets": [
-            f"Fit the front apron ({APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm) across "
-            f"segment A, top flush with the leg tops — shallower than the side aprons "
-            f"so the tool cart clears beneath it ({front_apron_clearance:.0f} mm gap).",
+            f"Fit the front apron ({FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm, a "
+            "40 mm strip ripped from a 27 mm slat board) across segment A, top flush with "
+            "the leg tops and face flush with the leg fronts — shallow so the tool cart "
+            f"clears beneath it ({front_apron_clearance:.0f} mm gap).",
             "Fit the front top rail along the extension front at apron height — it "
             "ties the two extension front legs together and carries the front top edge.",
             "The front apron butts the inner face of the front-left leg at one end and "
             "the face of the ext-left top rail at the other (2 pocket screws each). It "
             "passes through the ext-left leg column where there is no leg — the two side "
             "slats under it are cut short later (step 6). The rail butts the legs.",
-            "Also screw the apron up into the top every ~300 mm once the top is on: it "
-            "runs with the top's grain, so no movement allowance is needed.",
+            "Also screw the apron up into the top every ~300 mm (5×60 mm) once the top "
+            "is on: it runs with the top's grain, so no movement allowance is needed.",
             "Check the top frame is square (equal diagonals).",
         ],
         "parts": [
-            f"Front apron {APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm  ×  1",
-            f"Front top rail {SLAT_RAIL_THICKNESS}×{STRETCHER_HEIGHT} mm  ×  1 (slat rail)",
-            "Pocket screw 50 mm  ×  6",
+            f"Front apron {FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm  ×  1",
+            f"Front top rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  1 (slat rail)",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  4 (rail)  +  "
+            f"{FRONT_APRON_SCREW_LENGTH} mm  ×  4 (apron)",
         ],
     },
     {
@@ -645,21 +657,22 @@ IKEA_STEPS = [
         "icon": "4",
         "bullets": [
             f"Cut the left stretcher ({STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm) and the "
-            f"two bottom slat-rails ({SLAT_RAIL_THICKNESS}×{STRETCHER_HEIGHT} mm: front "
+            f"two bottom slat-rails ({SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm: front "
             "and ext-left side) — see BOM. Square the ends.",
             "Drill 2 pocket holes per end (Kreg-style jig) — the part butts flat "
             "against the leg face, no mortising.",
-            f"Fit at {STRETCHER_Z} mm from the floor (centre): the left stretcher, the "
+            f"Fit with bottom edges {round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from "
+            "the floor: the left stretcher, the "
             "ext-left bottom rail (flush with the inner face of the leg column) and the "
             "front bottom rail between the extension legs.",
-            "Glue the butt joint, clamp, then 2× 50 mm pocket screws per end. "
+            f"Glue the butt joint, clamp, then 2× {POCKET_SCREW_LENGTH} mm pocket screws per end. "
             "This locks the lower frame.",
         ],
         "parts": [
             f"Stretcher {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  1 (left)",
-            f"Bottom rail {SLAT_RAIL_THICKNESS}×{STRETCHER_HEIGHT} mm  ×  2 "
+            f"Bottom rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  2 "
             "(front, ext-left; slat rails)",
-            "Pocket screw 50 mm  ×  12",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  12",
         ],
     },
     {
@@ -680,7 +693,7 @@ IKEA_STEPS = [
         "parts": [
             f"Tabletop L-shape {TABLE_LENGTH}×{TABLE_WIDTH} + {EXT_LENGTH}×{EXT_DEPTH} mm, "
             f"{TABLE_THICKNESS} mm  ×  1",
-            "Pocket screw 50 mm  ×  16",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  16",
         ],
     },
     {
@@ -792,23 +805,25 @@ def page_details(c, page_num, total_pages):
         ("Tabletop thickness", f"{TABLE_THICKNESS} mm"),
         ("Overall height", f"{LEG_HEIGHT + TABLE_THICKNESS} mm"),
         ("Legs", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
-        ("Stretchers", f"{STRETCHER_WIDTH} × 75 mm (at {STRETCHER_Z} mm from floor)"),
         (
-            "Aprons (side)",
-            f"{APRON_THICKNESS} × 75 mm (at {round(LEG_HEIGHT - APRON_HEIGHT / 2)} mm from floor)",
+            "Stretchers",
+            f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm oak (bottom edge "
+            f"{round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from floor)",
         ),
+        ("Aprons (side)", f"{APRON_THICKNESS} × {APRON_HEIGHT} mm oak (top flush with leg tops)"),
         (
             "Front apron (seg A)",
-            f"{APRON_THICKNESS} × {FRONT_APRON_HEIGHT} mm (shallow, clears cart)",
+            f"{FRONT_APRON_THICKNESS} × {FRONT_APRON_HEIGHT} mm beech strip (shallow, clears cart)",
         ),
         ("Tool cart clearance", f"{front_apron_clearance:.0f} mm under front apron"),
         (
             "Back aprons",
-            f"{APRON_THICKNESS} × {APRON_HEIGHT} mm, flush with wall, 2 pcs (seg A / seg B)",
+            f"{APRON_THICKNESS} × {APRON_HEIGHT} mm oak, flush with wall, 2 pcs (seg A / seg B)",
         ),
         (
             "Slat rails (front, ext-left)",
-            f"{SLAT_RAIL_THICKNESS} × {STRETCHER_HEIGHT} mm, flush w/ inner leg face",
+            f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm board (un-ripped), "
+            "flush w/ inner leg face",
         ),
         ("Slats", "30 × 27 mm, even ~11 mm gaps, ~11 mm recessed"),
     ]
@@ -835,15 +850,15 @@ def page_details(c, page_num, total_pages):
         (
             "1. LEG TO APRON & STRETCHER",
             [
-                "2× pocket screws (50 mm) per joint.",
-                "Apron flush with leg inner face.",
+                f"2× pocket screws ({POCKET_SCREW_LENGTH} mm) per joint.",
+                "Members are 80×80 oak like the legs — faces flush both sides.",
                 "Pre-drill and countersink to avoid splitting.",
             ],
         ),
         (
             "2. BACK APRONS (flush with wall)",
             [
-                f"{APRON_THICKNESS}×{APRON_HEIGHT} mm beech, back face flush with the wall.",
+                f"{APRON_THICKNESS}×{APRON_HEIGHT} mm oak, back face flush with the wall.",
                 "Two pieces, one per bay, each butting a leg face at both ends.",
                 "Back frame is built first and levelled on its legs — the datum.",
                 "Then screwed to the wall (6×80 into 18 mm OSB) for racking only; "
@@ -861,7 +876,8 @@ def page_details(c, page_num, total_pages):
         (
             "4. SLAT WALL MOUNTING (decorative cladding, last)",
             [
-                "Mounting rails (front + ext-left, 42 mm) are fitted with the frame (steps 2–4).",
+                "Mounting rails (front + ext-left, 42×150 board, un-ripped) go in with the "
+                "frame (steps 2–4).",
                 "Slats fixed with 2× 3.5×35 mm screws per rail.",
                 "Even ~11 mm gaps; 20 mm float above floor.",
             ],
@@ -1468,7 +1484,8 @@ def page_joinery_detail(c, page_num, total_pages):
     notes = [
         "All frame joints (legs to stretchers, aprons and rails) are pocket-screwed "
         "— no mortise & tenon, no recesses to cut.",
-        "2× 50 mm pocket screws per joint end (Kreg-style jig), with wood glue on the butt face.",
+        f"2× {POCKET_SCREW_LENGTH} mm pocket screws per joint end (Kreg-style jig), "
+        "with wood glue on the butt face.",
         "Back frame (legs + 2 aprons) is levelled on its legs first, then screwed to "
         "the OSB wall against racking.  "
         "Tabletop: figure-8 clips from below (wood-movement allowance).",
@@ -1672,7 +1689,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     for gy in range(leg_y + 20, leg_y + LEG_SHOWN, 25):
         ax1.plot([leg_x + 8, leg_x + LEG_W - 8], [gy, gy + 4], color=C_EDGE, lw=0.4, alpha=0.35)
 
-    _STR_D, STR_H, STR_L = 52, 75, 180
+    _STR_D, STR_H, STR_L = STRETCHER_WIDTH, STRETCHER_HEIGHT, 180
     str_x = leg_x + LEG_W
     str_y = leg_y + LEG_SHOWN - 170
     stretcher = mpatches.FancyBboxPatch(
@@ -1688,7 +1705,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     for gx in range(str_x + 15, str_x + STR_L, 20):
         ax1.plot([gx, gx + 5], [str_y + 10, str_y + STR_H - 10], color=C_EDGE, lw=0.4, alpha=0.35)
 
-    for sy_off in [18, 52]:
+    for sy_off in [round(STR_H * 0.25), round(STR_H * 0.7)]:
         sc = mpatches.Circle((str_x + 22, str_y + sy_off), 4, color=C_SCREW, zorder=6, linewidth=1)
         ax1.add_patch(sc)
         ax1.plot(
@@ -1703,12 +1720,18 @@ def render_joinery_diagram(output_path: Path) -> None:
 
     dim_arrow(ax1, leg_x, leg_y - 18, leg_x + LEG_W, leg_y - 18, "80 mm", offset=(0, -5))
     dim_arrow(
-        ax1, str_x + STR_L + 12, str_y, str_x + STR_L + 12, str_y + STR_H, "75 mm", offset=(4, 0)
+        ax1,
+        str_x + STR_L + 12,
+        str_y,
+        str_x + STR_L + 12,
+        str_y + STR_H,
+        f"{STR_H} mm",
+        offset=(4, 0),
     )
     ax1.text(
         str_x + STR_L / 2,
         str_y - 14,
-        "depth 52 mm (see section \u2192)",
+        f"depth {STRETCHER_WIDTH} mm (see section \u2192)",
         ha="center",
         fontsize=7,
         color=C_ANNOT,
@@ -1726,14 +1749,14 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax1.text(
         str_x + STR_L / 2,
         str_y + STR_H + 10,
-        "Stretcher\n52\u00d775 mm",
+        f"Stretcher\n{STRETCHER_WIDTH}\u00d7{STRETCHER_HEIGHT} mm",
         ha="center",
         fontsize=8,
         color=C_ANNOT,
         fontweight="bold",
     )
     ax1.annotate(
-        "2\u00d7 pocket screw\n50 mm (\u00d8 4 mm)",
+        f"2\u00d7 pocket screw\n{POCKET_SCREW_LENGTH} mm (\u00d8 4 mm)",
         xy=(str_x + 22, str_y + 35),
         xytext=(str_x + 80, str_y + 20),
         fontsize=7.5,
@@ -1765,24 +1788,26 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax2.add_patch(
         mpatches.FancyBboxPatch(
             (sc_x, sc_y),
-            52,
-            75,
+            STRETCHER_WIDTH,
+            STRETCHER_HEIGHT,
             boxstyle="square,pad=0",
             linewidth=1.2,
             edgecolor=C_EDGE,
             facecolor=C_WOOD,
         )
     )
-    for gx in range(sc_x + 6, sc_x + 52, 8):
-        ax2.plot([gx, gx + 3], [sc_y + 5, sc_y + 70], color=C_EDGE, lw=0.35, alpha=0.4)
+    for gx in range(sc_x + 6, sc_x + STRETCHER_WIDTH, 8):
+        ax2.plot(
+            [gx, gx + 3], [sc_y + 5, sc_y + STRETCHER_HEIGHT - 5], color=C_EDGE, lw=0.35, alpha=0.4
+        )
 
     import math as _math2
 
     ANGLE = 15
     rad = _math2.radians(ANGLE)
-    ph_entry_x = sc_x + 48
+    ph_entry_x = sc_x + STRETCHER_WIDTH - 4
     ph_entry_y = sc_y + 14
-    hole_len = 38
+    hole_len = STRETCHER_WIDTH - 18
     ph_exit_x = ph_entry_x - hole_len * _math2.cos(rad)
     ph_exit_y = ph_entry_y + hole_len * _math2.sin(rad)
 
@@ -1798,7 +1823,7 @@ def render_joinery_diagram(output_path: Path) -> None:
         pts, closed=True, facecolor=C_HOLE, edgecolor=C_EDGE, lw=0.8, zorder=4, alpha=0.7
     )
     ax2.add_patch(hole_poly)
-    draw_screw(ax2, ph_entry_x - 4, ph_entry_y + 2, 180 - ANGLE, length=36, head_r=4)
+    draw_screw(ax2, ph_entry_x - 4, ph_entry_y + 2, 180 - ANGLE, length=hole_len - 2, head_r=4)
 
     arc_r = 18
     arc = Arc(
@@ -1830,26 +1855,44 @@ def render_joinery_diagram(output_path: Path) -> None:
         color=C_ANNOT,
         fontweight="bold",
     )
-    ax2.text(sc_x + 26, sc_y + 85, "Stretcher\nend", ha="center", fontsize=7.5, color=C_ANNOT)
+    ax2.text(
+        sc_x + STRETCHER_WIDTH / 2,
+        sc_y + STRETCHER_HEIGHT + 10,
+        "Stretcher\nend",
+        ha="center",
+        fontsize=7.5,
+        color=C_ANNOT,
+    )
     ax2.annotate(
         "Pocket hole\n(Kreg jig, 15\u00b0)",
         xy=((ph_entry_x + ph_exit_x) / 2 + 4, (ph_entry_y + ph_exit_y) / 2),
-        xytext=(sc_x + 75, sc_y + 55),
+        xytext=(sc_x + STRETCHER_WIDTH + 25, sc_y + 55),
         fontsize=7.5,
         color=C_ANNOT,
         arrowprops=dict(arrowstyle="->", color=C_ANNOT, lw=0.8),
     )
     ax2.annotate(
         "Glue face\n(D3 wood glue)",
-        xy=(sc_x, sc_y + 37),
+        xy=(sc_x, sc_y + STRETCHER_HEIGHT / 2),
         xytext=(sc_x - 55, sc_y + 75),
         fontsize=7.5,
         color="#2A6A2A",
         arrowprops=dict(arrowstyle="->", color="#2A6A2A", lw=0.8),
     )
-    ax2.plot([sc_x, sc_x], [sc_y, sc_y + 75], color="#2A6A2A", lw=2.5, alpha=0.4, zorder=3)
-    dim_arrow(ax2, sc_x + 55, sc_y, sc_x + 55, ph_entry_y, "14 mm", offset=(5, 0), fontsize=6.5)
-    ax2.set_xlim(10, 220)
+    ax2.plot(
+        [sc_x, sc_x], [sc_y, sc_y + STRETCHER_HEIGHT], color="#2A6A2A", lw=2.5, alpha=0.4, zorder=3
+    )
+    dim_arrow(
+        ax2,
+        sc_x + STRETCHER_WIDTH + 3,
+        sc_y,
+        sc_x + STRETCHER_WIDTH + 3,
+        ph_entry_y,
+        "14 mm",
+        offset=(5, 0),
+        fontsize=6.5,
+    )
+    ax2.set_xlim(10, 250)
     ax2.set_ylim(90, 370)
 
     # ── Panel 3: Isometric sketch ────────────────────────────────────────────
@@ -1905,7 +1948,7 @@ def render_joinery_diagram(output_path: Path) -> None:
 
     leg_box(ax3, lo[0], lo[1], lw2, ld2, lh2)
 
-    sw2, sh2, sl2 = 52, 75, 180
+    sw2, sh2, sl2 = STRETCHER_WIDTH, STRETCHER_HEIGHT, 180
     sy_off2 = lh2 - sh2 - 20
     str_ox2 = lo[0] + lw2
     str_oy2 = lo[1] + sy_off2
@@ -1953,7 +1996,7 @@ def render_joinery_diagram(output_path: Path) -> None:
         )
     )
 
-    for s_z in [12, 42]:
+    for s_z in [round(sh2 * 0.16), round(sh2 * 0.56)]:
         sx_, sy_ = iso(str_ox2, str_oy2 + s_z + 12, 0)
         ax3.plot(sx_, sy_, "o", color=C_SCREW, markersize=5, zorder=7)
 
@@ -1963,7 +2006,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax3.text(
         slx,
         sly,
-        "Stretcher 52\u00d775",
+        f"Stretcher {STRETCHER_WIDTH}\u00d7{STRETCHER_HEIGHT}",
         ha="center",
         fontsize=7.5,
         color=C_ANNOT,
@@ -1987,7 +2030,7 @@ def render_joinery_diagram(output_path: Path) -> None:
         0.02,
         "Joint method: pocket screw (Kreg jig or equivalent) "
         "\u00b7 2 screws per joint "
-        "\u00b7 apply glue before screwing \u00b7 screw length 50 mm",
+        f"\u00b7 apply glue before screwing \u00b7 screw length {POCKET_SCREW_LENGTH} mm",
         ha="center",
         fontsize=7.5,
         color=C_DIM,
@@ -2100,7 +2143,7 @@ def main(force_render: bool = False):
     # Render each timber type
     timber_parts = [
         ("leg", LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
-        ("stretcher_apron", STRETCHER_WIDTH, 75, 900),  # representative length
+        ("stretcher_apron", STRETCHER_WIDTH, STRETCHER_HEIGHT, 900),  # representative length
         ("slat", SLAT_WIDTH, SLAT_DEPTH, SLAT_HEIGHT),
     ]
     for name, w, d, l in timber_parts:

@@ -4,10 +4,10 @@
 Veilingstraat 46, 7833 HN Nieuw Amsterdam · 0591 552504 · info@fijnhoutdrenthe.nl
 
 **Prijslijst:** 10-04-2026 · alle prijzen **excl. btw**
-Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9,15/m
+Beuken gestoomd & geschuurd 52/42/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9,15/m
 
 > Notatie: dikte × breedte × lengte (mm). Onder elke regel staat hoe het gezaagd wordt.
-> **Lengtes/breedtes zijn al ruim genomen voor zaagverlies** (zaagsnede ±4 mm) en wat speling voor afkortverlies/uitval — zie de toelichting onderaan.
+> **Uitgangspunt:** zo min mogelijk langszagen. Het hele frame is eiken balk 80×80 (dezelfde balk als de poten), de lat-montageregels zijn een ongezaagde plank van 42×150, en het enige smalle beukenhout (latten 30 mm + voor-apron 40 mm) komt uit 27 mm planken — de dikte die een gewone cirkelzaag nog aankan.
 
 ---
 
@@ -16,52 +16,60 @@ Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9
 1. **4× Beuken gestoomd & geschuurd — 52 × 200 × 2800 mm** — €40,19/st — **€160,74**
 
 2. **1× Beuken gestoomd & geschuurd — 52 × 200 × 2000 mm** — €28,70/st — **€28,70**
+   - Regel 1 + 2 = werkblad. Niet zagen; lijmen en afkorten gebeurt thuis. Vragen of de kanten **lijmklaar** (strak geschaafd) geleverd kunnen worden.
 
-3. **2× Eiken balk — 80 × 80 × 3100 mm** — €28,37/st — **€56,73**
-   - Poten: 3 poten van 995 mm per balk (3 × 995 + zaagsnedes + schoon afkorten ≈ 3008 mm, past in 3100). Totaal 6 poten.
+3. **Eiken balk 80 × 80 mm — ≈ 10,7 m** — €9,15/m — **≈ €97,91**
+   - Poten én alle frame-onderdelen uit dezelfde balk; de houthandel kort af op maat (eiken balken op lengte zagen is hun eigen service):
+     - 6× **995** — poten
+     - 1× **1820** — achter-apron segment A (linker muurpoot ↔ middenpoot)
+     - 1× **540** — achter-apron segment B (middenpoot ↔ rechter muurpoot)
+     - 1× **590** — apron boven links
+     - 1× **590** — dwarsverbinding onder links
+     - 1× **790** — regel rechterzijde boven
+   - Zaagplan: balk 1 (3100) = 3 × 995 · balk 2 (3100) = 3 × 995 · balk 3 (3100) = 1820 + 590 + 590 (= 3000 + 2 zaagsnedes, past) · balk 4 (≥ 1400) = 790 + 540.
 
-4. **2× Beuken gestoomd & geschuurd — 52 × 160 × 3000 mm** — €34,44/st — **€68,88**
-   - Splijt elke plank in 2 stroken van 75 mm (de 160 mm breedte i.p.v. 150 mm vangt de zaagsnede op, zodat de stroken écht 75 mm worden). 4 stroken van 300 cm totaal. Zaag daaruit:
-     - Achter-apron segment A (linker muurpoot ↔ middenpoot): 52 × 75 × 1820 mm — 1×
-     - Achter-apron segment B (middenpoot ↔ rechter muurpoot): 52 × 75 × 540 mm — 1×
-     - Apron boven links: 52 × 75 × 590 mm — 1×
-     - Dwarsverbinding onder links: 52 × 75 × 590 mm — 1×
-     - Regel rechterzijde boven: 52 × 75 × 790 mm — 1×
-     - Voor-apron: zaag 52 × 75 × 1858 mm en herscheur tot **52 × 40** mm (ondieper i.v.m. ruimte voor de gereedschapswagen) — 1×
-   - Zaagplan (3 van de 4 stroken nodig, 1 strook reserve): strook 1 = 1858 + 590 · strook 2 = 1820 + 590 · strook 3 = 790 + 540.
+4. **1× Beuken gestoomd & geschuurd — 42 × 150 × 3000 mm** — €26,08/st — **€26,08**
+   - Lat-montageregels, **ongezaagd op de volle 150 mm breedte** (ze zitten achter de latten, niemand ziet ze). Alleen afkorten: 2× 790 (uitbouw-links, boven + onder) + 2× 540 (voorzijde, boven + onder) = 2660 mm.
 
-5. **1× Beuken gestoomd & geschuurd — 42 × 150 × 2000 mm** — €17,39/st — **€17,39**
-   - Slat-montageregels (**42 mm** dik i.v.m. de verzonken latten). Splijt in 2 stroken van 75 mm; zaag per strook 1× 540 mm (voorzijde) + 1× 790 mm (linkerzijde uitbouw) = 1330 mm per strook. Totaal 4 regels: 2× 540 (voor, boven + onder) en 2× 790 (uitbouw-links, boven + onder). Rest ≈ 2 × 670 mm reststuk.
-
-6. **3× Beuken gestoomd & geschuurd — 27 × 200 × 3000 mm** — €22,36/st — **€67,08**
-   - Decoratieve latten **30 × 27 mm** (geen herscheuren — de 27 mm plankdikte is meteen de lat-diepte). Per plank: scheur in stroken van **30 mm** breed (±5/plank) en kap op 965 mm (3 latten/strook) → ±15 latten/plank, **±45 totaal**. Nodig: **32** (13 voor + 19 zijkant, waarvan 2 zijlatten onder de voor-apron op **925 mm**). Marge dekt zaagverlies/uitval.
+5. **3× Beuken gestoomd & geschuurd — 27 × 200 × 3000 mm** — €22,36/st — **€67,08**
+   - Latten **30 × 27 mm** en de voor-apron **27 × 40 mm**. Per plank in de lengte scheuren: **4 stroken van 30 mm + 1 strook van 40 mm** (4 × 30 + 40 + 4 zaagsnedes = 176 mm, past in 200). Latten: 3 per strook → 12 per plank, **36 totaal** (nodig 32: 13 voor + 19 zijkant, waarvan 2 op 925 mm). Voor-apron: 1× 1858 uit een 40-strook (twee 40-stroken reserve).
 
 ### Totaal
 
 | Post | Aantal | Prijs excl. btw |
 |------|--------|-----------------|
 | Werkblad — beuken 52 × 200 mm | 5 planken | € 189,44 |
-| Poten — eiken balk 80 × 80 mm | 2 balken | € 56,73 |
-| Constructiehout — beuken 52 × 160 mm | 2 planken | € 68,88 |
-| Slat-montageregels — beuken 42 × 150 mm | 1 plank | € 17,39 |
-| Latten — beuken 27 × 200 mm | 3 planken | € 67,08 |
-| **Subtotaal** | | **€ 399,52** |
-| BTW 21% | | € 83,90 |
-| **Totaal incl. btw** | | **≈ € 483,42** |
+| Poten + frame — eiken balk 80 × 80 mm | ≈ 10,7 m (4 balken) | ≈ € 97,91 |
+| Lat-montageregels — beuken 42 × 150 mm | 1 plank | € 26,08 |
+| Latten + voor-apron — beuken 27 × 200 mm | 3 planken | € 67,08 |
+| **Subtotaal** | | **≈ € 380,51** |
+| BTW 21% | | ≈ € 79,91 |
+| **Totaal incl. btw** | | **≈ € 460,42** |
 
 ---
 
-## Toelichting zaagverlies & speling
+## Wie zaagt wat
 
-- **Werkblad (regel 1–2):** geen bewerking door de houthandel nodig — je lijmt de planken zelf op de draad en kort het blad daarna af (planken zijn 2800 mm voor een 2700 mm blad, ±100 mm afkortspeling). **Let op de breedte:** 4 × 200 mm is precies 800 mm zónder marge. Elke lijmnaad kost bij het rechtschaven van de kanten 1–3 mm, dus reken op een blad van ±790 mm i.p.v. 800 mm (poten staan dan 45 i.p.v. 50 mm van de voorkant — geen probleem). Wil je gegarandeerd 800 mm, bestel dan een 5e plank van 52 × 200 × 2800 (+€40,19) en scheur het blad na het lijmen op maat.
-- **Poten (regel 3):** balken 3100 mm i.p.v. 3000, zodat 3 poten van 995 mm + zaagsnedes + schoon afkorten ruim passen.
-- **Constructiehout (regel 4):** breedte 160 mm i.p.v. 150 zodat na het splijten écht 2× 75 mm overblijft (de zaagsnede van ±4 mm valt in de extra 10 mm). In de lengte ruim voldoende: ±6,2 m onderdelen uit 12 m strook.
+| | Houthandel | Zelf (DeWalt DCS571, 38 mm zaagdiepte) |
+|---|---|---|
+| Eiken balk (regel 3) | **11 afkortsnedes** op maat — hun eigen service | niets (80 mm gaat niet met deze zaag) |
+| Regels 42 × 150 (regel 4) | niets | 4 afkortsnedes, elk in twee gangen (42 > 38 mm) |
+| Latten + apron (regel 5) | **12 langssnedes** (4 + 1 per plank) — vragen; zo niet: | zelf scheuren, 27 mm past in één gang; afkorten 32 latten + apron |
+| Werkblad (regel 1–2) | eventueel kanten lijmklaar schaven | lijmen, afkorten op 2700 en L-uitsparing in twee gangen |
+
+Als de houthandel géén langszaagwerk doet, blijft alles binnen het bereik van de eigen zaag: de enige snedes die dan nog nodig zijn, zijn in 27 mm en 42 mm hout. Een (schuif)afkortzaag van 216/254 mm blijft een nuttige aanschaf voor het afkortwerk, maar is niet meer noodzakelijk.
+
+---
+
+## Toelichting
+
+- **Waarom eiken 80×80 voor het frame:** Fijnhout verkoopt beuken alleen als planken van 150–300 mm breed; elke apron of dwarsverbinding van 75 mm kostte dus een langszaagsnede in 52 mm hout, wat thuis met een 38 mm-zaag niet kan. Eiken balk 80×80 is per meter te koop en wordt door de houthandel op lengte gezaagd. Prijs is vergelijkbaar (≈ €98 voor balk t.o.v. ≈ €54 voor de beukenplank + poten €57), het frame wordt één houtsoort en iets zwaarder. Pocketschroeven 63 mm i.p.v. 50 mm.
+- **Lat-montageregels 42 × 150 ongezaagd:** de regels zitten tussen z = 110–260 mm (onder) en 845–995 mm (boven), volledig achter de latten. De extra hoogte kost niets en maakt ze stijver. De 42 mm dikte blijft, want die bepaalt dat de latten 11 mm verzonken achter de pootvoorkant vallen (80 − 42 − 27).
+- **Voor-apron 27 × 40 × 1858:** alleen een sierlijst/verstijver van de voorrand boven de gereedschapswagen (35 mm vrij). Nu een 40 mm strook uit de 27 mm lattenplank in plaats van een 52 mm beuken strook, gelijk met de pootvoorkant. Stoot links tegen de voorpoot en rechts tegen de uitbouw-linker bovenregel (pocketschroeven 32 mm), en wordt om de ±300 mm van onderen in het blad geschroefd (5 × 60). De twee zijlatten die hij kruist worden 925 mm.
+- **Werkblad (regel 1–2):** geen bewerking door de houthandel nodig — je lijmt de planken zelf op de draad en kort het blad daarna af (planken zijn 2800 mm voor een 2700 mm blad, ±100 mm afkortspeling). **Let op de breedte:** 4 × 200 mm is precies 800 mm zónder marge. Elke lijmnaad kost bij het rechtschaven van de kanten 1–3 mm, dus reken op een blad van ±790 mm i.p.v. 800 mm (poten staan dan 45 i.p.v. 50 mm van de voorkant — geen probleem). Wil je gegarandeerd 800 mm, bestel dan een 5e plank van 52 × 200 × 2800 (+€40,19) en scheur het blad na het lijmen op maat. Vraag naar de breedste beuken die ze hebben (tot 300 mm): 3 brede planken = 2 lijmnaden i.p.v. 3.
 - **Muur is 18 mm OSB + 100 mm PIR:** de muur draagt niets — alle zes poten van 995 mm staan op de vloer en dragen het blad. Eerst de bank op de poten waterpas stellen (lage poot opvullen of aanschrijven), dán de achter-apron met 6× 6×80 schroeven (ca. om de 500 mm, waar mogelijk in een stijl) aan de OSB schroeven, puur tegen scheeftrekken.
 - **Achter-apron in 2 delen:** de middelste muurpoot (bij de uitbouw) loopt door tot het blad, dus één doorlopende achter-apron van 2440 mm past er niet langs zonder de poot uit te sparen. Twee delen (1820 + 540) die tussen de poten stoten, elk met pocketschroeven in de pootvlakken, houden het bij simpele stuiknaden.
-- **Voor-apron 1858 mm:** stoot tegen de binnenkant van de linker voorpoot en aan de andere kant tegen de bovenregel van de uitbouw-linkerzijde (de 42 mm montageregel), met pocketschroeven aan beide uiteinden. Hij loopt daarbij door de uitbouw-linker pootkolom heen, waar geen poot staat maar wél de zijlattenwand: de twee zijlatten onder de apron worden 925 mm (stoppen 10 mm onder de apron). Daarnaast de apron om de ±300 mm van onderen in het blad schroeven (loopt met de draad van het blad mee).
-- **Slat-montageregels (regel 5):** 42 mm dik (dichtstbijzijnde standaardmaat) en gelijk met de binnenkant van de pootkolom — zo vallen de 27 mm latten **11 mm verzonken** achter de pootvoorkant (steken dus niet uit). Dit geldt voor de voorzijde én de linkerzijde van de uitbouw: de boven- en onderregel van die linkerzijde zijn tegelijk de montageregels van de zijlatten en komen daarom óók uit het 42 mm hout (met 52 mm hout zouden de latten 10 mm in de regel steken).
-- **Latten (regel 6):** geen herscheuren op dikte — de 27 mm plankdikte is meteen de lat-diepte (30 mm zichtbreedte uit de scheur). 3 planken geven ±45 latten voor 32 benodigd (buffer voor zaagsnede en uitval).
-- **Even verdeling:** de gaten tussen de latten zijn gelijk verdeeld over de hele voorzijde (±11 mm, ook aan de uiteinden); dezelfde gatmaat is op de linkerzijde gebruikt.
-- **Zaagservice:** vraag of Fijnhout Drenthe het splijten (regel 4 + 5 → stroken van 75 mm) en het scheuren van de latstroken (regel 6: stroken van 30 mm) kan doen — alleen langszagen, geen herscheuren op dikte.
+- **Even verdeling latten:** de gaten tussen de latten zijn gelijk verdeeld over de hele voorzijde (±11 mm, ook aan de uiteinden); dezelfde gatmaat is op de linkerzijde gebruikt.
+- **Prijslijst gecontroleerd 09-10-2026:** de site linkt nog steeds de lijst van 10-04-2026 (intern "laatst gewijzigd 19-11-2025"); beuken 52/42/27 €1.380/m³ en eiken 8×8 €9,15/m ongewijzigd. Zaag- en schaafwerk staat niet op de lijst en wordt nergens als dienst genoemd — eiken balken op lengte zagen wél; de rest is een vraag (zie `email_fijnhout.md`).
 - **Controle:** alle onderdeelmaten komen uit `workbench_v2.py` (`get_bom()`); `uv run python src/workbench/workbench_v2.py --check` controleert dat geen twee onderdelen elkaar in het model overlappen.
-- **Niet bij de houthandel:** pocketschroeven 50 mm (~60×), wandbevestiging achterframe (~5×) en houtschroeven 3,5 × 35 mm (slats, zie BOM) — apart bestellen.
+- **Niet bij de houthandel:** pocketschroeven 63 mm (~60×) en 32 mm (4×), houtschroeven 5 × 60 (6×, apron in blad), wandschroeven 6 × 80 mm met ring (6×) en houtschroeven 3,5 × 35 mm (slats, zie BOM) — apart bestellen.
