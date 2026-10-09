@@ -15,7 +15,10 @@ Ik wil graag onderstaand hout bestellen (prijslijst 10-04-2026) en vraag een off
 3. 1× 52 × 200 × 2000 — werkblad. Idem, lijmklaar.
 4. 1× 42 × 150 × 3000 — niet zagen.
 5. 3× 27 × 200 × 3000 — in de lengte scheuren, per plank: 4 stroken van 30 mm + 1 strook van 40 mm.
-6. 2× 27 × 200 × 3000 — plint kastverhoging. Niet zagen.
+
+**Larix (Japans)**
+
+6. 1× 27 × 200 × 4800 — plint, graag uit één stuk (minimaal 475 cm). Niet zagen.
 
 Alle afkortwerk doe ik zelf. Het langszagen van regel 5 en het schaven van de bladkanten zijn een vraag, geen voorwaarde: als jullie dat niet doen, hoor ik het graag en neem ik die planken ongezaagd af. Graag ook de levertijd.
 

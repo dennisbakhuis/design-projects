@@ -34,8 +34,8 @@ Beuken gestoomd & geschuurd 52/42/27 mm = €1.380/m³ · Eiken balk 8×8 cm = �
 5. **3× Beuken gestoomd & geschuurd — 27 × 200 × 3000 mm** — €22,36/st — **€67,08**
    - Latten **30 × 27 mm** en de voor-apron **27 × 40 mm**. Per plank in de lengte scheuren: **4 stroken van 30 mm + 1 strook van 40 mm** (4 × 30 + 40 + 4 zaagsnedes = 176 mm, past in 200). Latten: 3 per strook → 12 per plank, **36 totaal** (nodig 32: 13 voor + 19 zijkant, waarvan 2 op 925 mm). Voor-apron: 1× 1858 uit een 40-strook (twee 40-stroken reserve).
 
-6. **2× Beuken gestoomd & geschuurd — 27 × 200 × 3000 mm** — €22,36/st — **€44,72**
-   - **Plint kastverhoging** (niet voor de werkbank): 16 cm hoog op het hoogste punt, 401 cm lang + 70 cm voorkant. Beuken gaat tot 380 cm, dus de lange plint krijgt één naad: plank 1 = 3000, plank 2 = 1010 + 700. 200 mm breed laat 4 cm over om op de vloer af te schrijven; op breedte brengen kan met de DCS571 (27 mm). Rest ≈ 1,3 m.
+6. **1× Larix (Japans) bekantrecht — 27 × 200 × 4800 mm** — €700/m³ — **≈ €18,14**
+   - **Plint kastverhoging** (niet voor de werkbank): 16 cm hoog op het hoogste punt, 401 cm lang + 70 cm voorkant, **uit één stuk**. Vuren voert Fijnhout niet; larix is hun naaldhout dat tot 600 cm gaat (Douglas stopt bij 400 cm, beuken bij 380). Eén plank van ≥ 475 cm levert de lange plint (401) én de voorkant (70) zonder naad. 27 mm is hun dunste maat. 200 mm breed laat 4 cm over om op de vloer af te schrijven; op breedte brengen kan met de DCS571.
 
 ### Totaal
 
@@ -45,10 +45,10 @@ Beuken gestoomd & geschuurd 52/42/27 mm = €1.380/m³ · Eiken balk 8×8 cm = �
 | Poten + frame — eiken balk 80 × 80 mm | ≈ 10,7 m (4 balken) | ≈ € 97,91 |
 | Lat-montageregels — beuken 42 × 150 mm | 1 plank | € 26,08 |
 | Latten + voor-apron — beuken 27 × 200 mm | 3 planken | € 67,08 |
-| Plint kastverhoging — beuken 27 × 200 mm | 2 planken | € 44,72 |
-| **Subtotaal** | | **≈ € 425,23** |
-| BTW 21% | | ≈ € 89,30 |
-| **Totaal incl. btw** | | **≈ € 514,53** |
+| Plint kastverhoging — larix 27 × 200 × 480 cm | 1 plank | ≈ € 18,14 |
+| **Subtotaal** | | **≈ € 398,65** |
+| BTW 21% | | ≈ € 83,72 |
+| **Totaal incl. btw** | | **≈ € 482,37** |
 
 ---
 
