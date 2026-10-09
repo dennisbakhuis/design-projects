@@ -123,9 +123,10 @@ ext_leg_positions = [
 APRON_Z = LEG_HEIGHT - APRON_HEIGHT / 2
 FRONT_APRON_Z = LEG_HEIGHT - FRONT_APRON_HEIGHT / 2  # top flush with leg tops
 SLAT_RAIL_TOP_Z = LEG_HEIGHT - SLAT_RAIL_HEIGHT / 2  # top rails: top flush with leg tops
-SLAT_RAIL_BOTTOM_Z = (
-    STRETCHER_Z - STRETCHER_HEIGHT / 2 + SLAT_RAIL_HEIGHT / 2
-)  # bottom edge = stretcher bottom
+# Bottom rails sit on the slat line: bottom edge at SLAT_BOTTOM_Z, so the full-width
+# board also backs the slat ends, and its top (170 mm) stays under the twinsets' lower
+# strap band (251 mm), which stands 3 mm proud of the tanks.
+SLAT_RAIL_BOTTOM_Z = SLAT_BOTTOM_Z + SLAT_RAIL_HEIGHT / 2
 
 # Front apron spans segment A in X: it butts the inner (right) face of the front-left
 # leg and runs through the ext-left leg column to butt the face of the ext-left top
@@ -800,8 +801,9 @@ def make_workbench(include_props: bool = True):
         # Anchored to the back-right corner; back row is closest to the wall.
         column_spacing = TANK_DIAMETER + 30  # 202 mm per column
         row_spacing = (
-            CYLINDER_SPACING + TANK_DIAMETER + 30
-        )  # 405 mm per row (full twinset Y footprint + gap)
+            CYLINDER_SPACING + TANK_DIAMETER + 20
+        )  # 395 mm per row (full twinset Y footprint + gap); keeps the front row's
+        # strap bands (3 mm proud of the tanks) clear of the front rail and leg
 
         for row in range(TWINSET_ROWS):
             for col in range(TWINSET_COLS):
@@ -815,7 +817,7 @@ def make_workbench(include_props: bool = True):
 
     # ── Twinset front slat wall ───────────────────────────────────────────
     column_spacing_val = TANK_DIAMETER + 30  # must match the twinset loop value  # noqa: F841
-    row_spacing_val = CYLINDER_SPACING + TANK_DIAMETER + 30  # noqa: F841
+    row_spacing_val = CYLINDER_SPACING + TANK_DIAMETER + 20  # noqa: F841
 
     # X extent: between the inner faces of the extension legs (no clipping)
     slat_wall_x_right = right_x - LEG_WIDTH / 2  # inner face of ext_front_right leg
@@ -895,21 +897,38 @@ def make_workbench(include_props: bool = True):
 # ── Design check: solid-vs-solid interference ────────────────────────────────
 
 
+def _flatten_solids(node: cq.Assembly, loc: cq.Location | None = None) -> list[cq.Shape]:
+    """All solids under an assembly node, placed in the root frame."""
+    loc = node.loc if loc is None else loc * node.loc
+    out = []
+    if node.obj is not None and not isinstance(node.obj, cq.Assembly):
+        shape = node.obj.val() if hasattr(node.obj, "val") else node.obj
+        out.append(shape.moved(loc))
+    for child in node.children:
+        out += _flatten_solids(child, loc)
+    return out
+
+
 def find_interferences(assy: cq.Assembly, min_volume: float = 1.0) -> list[tuple[str, str, float]]:
     """Return (name_a, name_b, overlap_volume_mm3) for every pair of overlapping parts.
 
     Parameters
     ----------
     assy : cq.Assembly
-        Flat assembly of box-like parts (nested sub-assemblies are skipped).
+        Assembly of box-like parts. Nested sub-assemblies (props such as the tool cart
+        and twinsets) are checked as one solid each against the parts, not against
+        each other.
     min_volume : float
         Overlap volumes at or below this are treated as touching, not clashing.
     """
     import itertools
 
     solids = {}
+    props = set()
     for child in assy.children:
-        if isinstance(child.obj, cq.Assembly):
+        if child.children:
+            solids[child.name] = cq.Compound.makeCompound(_flatten_solids(child))
+            props.add(child.name)
             continue
         shape = child.obj.val() if hasattr(child.obj, "val") else child.obj
         solids[child.name] = shape.moved(child.loc)
@@ -926,6 +945,8 @@ def find_interferences(assy: cq.Assembly, min_volume: float = 1.0) -> list[tuple
 
     hits = []
     for (na, sa), (nb, sb) in itertools.combinations(solids.items(), 2):
+        if na in props and nb in props:
+            continue
         if bboxes_apart(sa.BoundingBox(), sb.BoundingBox()):
             continue
         volume = sa.intersect(sb).Volume()
@@ -941,7 +962,7 @@ result = make_workbench()
 # ── CLI: export views when run directly ──────────────────────────────────────
 
 if __name__ == "__main__" and "--check" in sys.argv:
-    clashes = find_interferences(make_workbench(include_props=False))
+    clashes = find_interferences(make_workbench(include_props=True))
     for stage in range(6):
         clashes += [
             (f"stage{stage}:{a}", b, v)

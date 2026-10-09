@@ -61,6 +61,7 @@ from workbench.workbench_v2 import (
     LEG_WIDTH,
     POCKET_SCREW_LENGTH,
     SHORT_SLAT_HEIGHT,
+    SLAT_BOTTOM_Z,
     SLAT_DEPTH,
     SLAT_HEIGHT,
     SLAT_RAIL_HEIGHT,
@@ -661,8 +662,9 @@ IKEA_STEPS = [
             "and ext-left side) — see BOM. Square the ends.",
             "Drill 2 pocket holes per end (Kreg-style jig) — the part butts flat "
             "against the leg face, no mortising.",
-            f"Fit with bottom edges {round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from "
-            "the floor: the left stretcher, the "
+            "Fit the left stretcher with its bottom edge "
+            f"{round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from the floor, and the two bottom "
+            f"rails with theirs at {SLAT_BOTTOM_Z} mm (the slat line): the "
             "ext-left bottom rail (flush with the inner face of the leg column) and the "
             "front bottom rail between the extension legs.",
             f"Glue the butt joint, clamp, then 2× {POCKET_SCREW_LENGTH} mm pocket screws per end. "
