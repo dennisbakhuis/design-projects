@@ -57,6 +57,7 @@ SLAT_DEPTH = 27  # depth = beech board thickness used as-is (no resaw), mm
 SLAT_RAIL_THICKNESS = 42  # slat-mounting rail depth — nearest stock thickness (beech 42 mm)
 SLAT_BOTTOM_Z = 20  # 2 cm above floor
 SLAT_TOP_CLEARANCE = 10  # 1 cm below underside of top → slat = 995−20−10 = 965 mm
+SLAT_HEIGHT = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
 # Recess: with the slat rail flush to the leg backs, the slat face sits
 # LEG_DEPTH − SLAT_RAIL_THICKNESS − SLAT_DEPTH = 80 − 42 − 27 = 11 mm behind the leg face.
 SLAT_WALL_INSET = LEG_DEPTH - SLAT_RAIL_THICKNESS - SLAT_DEPTH
@@ -115,20 +116,28 @@ ext_leg_positions = [
 APRON_Z = LEG_HEIGHT - APRON_HEIGHT / 2
 FRONT_APRON_Z = LEG_HEIGHT - FRONT_APRON_HEIGHT / 2  # top flush with leg tops
 
-# Front apron spans segment A in X between the leg columns: it butts the inner
-# (right) face of the front-left leg and ends in the plane of the outer (left) face
-# of the ext-left leg column. The side slat wall hangs in that column 11 mm behind
-# the leg faces, so the apron must not run past x = 600 or it would cut through the
-# slats. Its left end is pocket-screwed to the leg; its right end is carried by the
-# tabletop fixing (pocket screws up into the top), leaving an 11 mm shadow gap to
-# the slats. Every joint stays a simple pocket-screw butt.
+# Front apron spans segment A in X: it butts the inner (right) face of the front-left
+# leg and runs through the ext-left leg column to butt the face of the ext-left top
+# rail (42 mm stock flush with the column's inner face), so both ends land on a member
+# and get pocket screws. There is no leg where it crosses the column — only the side
+# slat wall, 11 mm behind the column's outer face — so the two slats under the apron
+# are cut short to stop SLAT_TOP_CLEARANCE below its bottom edge.
 # (ext_left_leg_x is defined further down; recompute inline to keep this near APRON_Z.)
 _ext_left_leg_x = ext_left_edge_x + leg_inset_x
 _front_apron_left = left_x + LEG_WIDTH / 2
-_front_apron_right = _ext_left_leg_x - LEG_WIDTH / 2
+_front_apron_right = _ext_left_leg_x + LEG_WIDTH / 2 - SLAT_RAIL_THICKNESS
 front_apron_span_x = _front_apron_right - _front_apron_left
 front_apron_mid_x = (_front_apron_left + _front_apron_right) / 2
 front_apron_clearance = (LEG_HEIGHT - FRONT_APRON_HEIGHT) - CART_HEIGHT  # 35 mm
+SHORT_SLAT_HEIGHT = LEG_HEIGHT - FRONT_APRON_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 925
+
+
+def side_slat_height(slat_y: float) -> float:
+    """Height of the side slat centred at slat_y: short where it passes under the front apron."""
+    if abs(slat_y - front_y) < (SLAT_WIDTH + APRON_THICKNESS) / 2:
+        return SHORT_SLAT_HEIGHT
+    return SLAT_HEIGHT
+
 
 main_span_x = abs(left_x - right_x)
 main_span_y = abs(front_y - back_y)
@@ -260,6 +269,17 @@ ext_left_span_y = abs(wall_back_y - ext_front_leg_y)
 ext_left_center_y = (wall_back_y + ext_front_leg_y) / 2
 ext_left_rail_x = ext_left_leg_x + LEG_WIDTH / 2 - SLAT_RAIL_THICKNESS / 2
 
+
+def side_slat_ys() -> list[float]:
+    """Y centres of the left-side slats, evenly set out between the ext-left column's legs."""
+    y_front = ext_front_leg_y + LEG_DEPTH / 2
+    y_back = wall_back_y - LEG_DEPTH / 2
+    pitch = SLAT_WIDTH + SLAT_GAP
+    n = int((y_back - y_front) // pitch)
+    y0 = (y_front + y_back) / 2 - (n * pitch - SLAT_GAP) / 2 + SLAT_WIDTH / 2
+    return [y0 + i * pitch for i in range(n)]
+
+
 # ext_front stretcher/apron mid-points (unchanged, use for ext_front members)
 ext_stretcher_mid_y = (back_y + ext_front_leg_y - LEG_DEPTH / 2) / 2
 ext_apron_mid_y = (back_y + ext_front_leg_y + LEG_DEPTH / 2) / 2
@@ -312,11 +332,11 @@ def get_bom():
     right_rail_span = abs(wall_back_y - LEG_DEPTH / 2 - (ext_front_leg_y + LEG_DEPTH / 2))
 
     # Slat counts
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
+    slat_height = SLAT_HEIGHT
     front_wall_span = (right_x - LEG_WIDTH / 2) - (ext_left_leg_x + LEG_WIDTH / 2)
     n_front_slats = int(front_wall_span // (SLAT_WIDTH + SLAT_GAP))
-    side_wall_span = (wall_back_y - LEG_DEPTH / 2) - (ext_front_leg_y + LEG_DEPTH / 2)
-    n_side_slats = int(side_wall_span // (SLAT_WIDTH + SLAT_GAP))
+    n_short_side_slats = sum(side_slat_height(y) == SHORT_SLAT_HEIGHT for y in side_slat_ys())
+    n_side_slats = len(side_slat_ys()) - n_short_side_slats
 
     return [
         # Legs
@@ -359,7 +379,7 @@ def get_bom():
             "length_mm": round(front_apron_span_x),
             "note": (
                 f"Front edge, seg A; shallow for {front_apron_clearance:.0f}mm cart clearance. "
-                "Butts front-left leg; right end stops at ext-left leg line (fixed via top)"
+                "Butts front-left leg and the ext-left top rail (pocket screws both ends)"
             ),
         },
         # Back aprons (flush with wall, one per bay)
@@ -447,6 +467,18 @@ def get_bom():
             "length_mm": round(slat_height),
             "note": "Decorative left-side slat panel",
         },
+        {
+            "part": "Slat 30×27mm — left side, under front apron",
+            "material": "Solid timber",
+            "qty": n_short_side_slats,
+            "width_mm": SLAT_WIDTH,
+            "depth_mm": SLAT_DEPTH,
+            "length_mm": round(SHORT_SLAT_HEIGHT),
+            "note": (
+                f"Side slats the front apron crosses; stop {SLAT_TOP_CLEARANCE}mm "
+                "below the apron's bottom edge"
+            ),
+        },
         # Hardware
         {
             "part": "Pocket screws 50mm",
@@ -472,7 +504,7 @@ def get_bom():
         {
             "part": "Wood screw 3.5×35mm",
             "material": "Steel",
-            "qty": n_front_slats * 4 + n_side_slats * 4,
+            "qty": (n_front_slats + n_side_slats + n_short_side_slats) * 4,
             "width_mm": None,
             "depth_mm": None,
             "length_mm": 35,
@@ -613,7 +645,7 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
 
     # ── Slats ─────────────────────────────────────────────────────────────
     # Slats: 2cm above floor → 1cm below tabletop underside (screw to mounting rails)
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
+    slat_height = SLAT_HEIGHT
     slat_z_ctr = SLAT_BOTTOM_Z + slat_height / 2  # noqa: F841
 
     side_slat_x = ext_left_leg_x - LEG_WIDTH / 2 + SLAT_WALL_INSET + SLAT_DEPTH / 2
@@ -635,18 +667,12 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
             color=Color("burlywood"),
         )
 
-    side_wall_y_front = ext_front_leg_y + LEG_DEPTH / 2
-    side_wall_y_back = wall_back_y - LEG_DEPTH / 2
-    side_span = side_wall_y_back - side_wall_y_front
-    side_cy = (side_wall_y_front + side_wall_y_back) / 2
-    n_s = int(side_span // pitch)
-    arr_span_s = n_s * pitch - SLAT_GAP
-    y0 = side_cy - arr_span_s / 2 + SLAT_WIDTH / 2
-    for i in range(n_s):
+    for i, sy in enumerate(side_slat_ys()):
+        h = side_slat_height(sy)
         assy.add(
-            box(SLAT_DEPTH, SLAT_WIDTH, slat_height),
+            box(SLAT_DEPTH, SLAT_WIDTH, h),
             name=f"ss_{i}",
-            loc=loc(side_slat_x, y0 + i * pitch, SLAT_BOTTOM_Z + slat_height / 2),
+            loc=loc(side_slat_x, sy, SLAT_BOTTOM_Z + h / 2),
             color=Color("burlywood"),
         )
 
@@ -763,7 +789,7 @@ def make_workbench(include_props: bool = True):
     # Leg front face is at ext_front_y + STRETCHER_INSET; slat sits SLAT_WALL_INSET mm behind it
     slat_wall_y = ext_front_y + STRETCHER_INSET + SLAT_WALL_INSET + SLAT_DEPTH / 2
 
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
+    slat_height = SLAT_HEIGHT
     slat_z_ctr = SLAT_BOTTOM_Z + slat_height / 2
 
     for i, x_offset in enumerate(slat_wall_positions(slat_wall_width)):
@@ -799,23 +825,17 @@ def make_workbench(include_props: bool = True):
     # Slat outer face is SLAT_WALL_INSET inside the left leg outer face.
     side_slat_x = ext_left_leg_x - LEG_WIDTH / 2 + SLAT_WALL_INSET + SLAT_DEPTH / 2
 
-    # Y span: between inner faces of front and back legs
+    # Y span: between inner faces of front and back legs; the slats the front
+    # apron crosses are shorter so they stop below it.
     side_wall_y_front = ext_front_leg_y + LEG_DEPTH / 2  # inner face of front leg
     side_wall_y_back = wall_back_y - LEG_DEPTH / 2  # inner face of back leg
-    side_wall_span_y = side_wall_y_back - side_wall_y_front
-    side_wall_center_y = (side_wall_y_front + side_wall_y_back) / 2
 
-    slat_pitch = SLAT_WIDTH + SLAT_GAP
-    n_side_slats = int(side_wall_span_y // slat_pitch)
-    side_array_span = n_side_slats * slat_pitch - SLAT_GAP
-    side_y_start = side_wall_center_y - side_array_span / 2 + SLAT_WIDTH / 2
-
-    for i in range(n_side_slats):
-        sy = side_y_start + i * slat_pitch
+    for i, sy in enumerate(side_slat_ys()):
+        h = side_slat_height(sy)
         assy.add(
-            box(SLAT_DEPTH, SLAT_WIDTH, slat_height),
+            box(SLAT_DEPTH, SLAT_WIDTH, h),
             name=f"side_slat_{i}",
-            loc=loc(side_slat_x, sy, SLAT_BOTTOM_Z + slat_height / 2),
+            loc=loc(side_slat_x, sy, SLAT_BOTTOM_Z + h / 2),
             color=Color("burlywood"),
         )
 

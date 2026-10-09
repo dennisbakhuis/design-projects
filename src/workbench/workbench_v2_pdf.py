@@ -57,7 +57,9 @@ from workbench.workbench_v2 import (
     LEG_DEPTH,
     LEG_HEIGHT,
     LEG_WIDTH,
+    SHORT_SLAT_HEIGHT,
     SLAT_DEPTH,
+    SLAT_HEIGHT,
     SLAT_RAIL_THICKNESS,
     SLAT_WIDTH,
     STRETCHER_HEIGHT,
@@ -623,10 +625,12 @@ IKEA_STEPS = [
             f"so the tool cart clears beneath it ({front_apron_clearance:.0f} mm gap).",
             "Fit the front top rail along the extension front at apron height — it "
             "ties the two extension front legs together and carries the front top edge.",
-            "The front apron butts the inner face of the front-left leg (2 pocket "
-            "screws) and stops in line with the outer face of the ext-left leg column — "
-            "11 mm short of the side slats. Its right end is held by the tabletop "
-            "screws, so nothing has to cross the slat wall. The rail butts the legs.",
+            "The front apron butts the inner face of the front-left leg at one end and "
+            "the face of the ext-left top rail at the other (2 pocket screws each). It "
+            "passes through the ext-left leg column where there is no leg — the two side "
+            "slats under it are cut short later (step 6). The rail butts the legs.",
+            "Also screw the apron up into the top every ~300 mm once the top is on: it "
+            "runs with the top's grain, so no movement allowance is needed.",
             "Check the top frame is square (equal diagonals).",
         ],
         "parts": [
@@ -684,8 +688,11 @@ IKEA_STEPS = [
         "title": "Step 6 — Hang Slat Panels",
         "icon": "6",
         "bullets": [
-            "Cut slats to 965 mm from 30×27 mm timber (rip 30 mm strips off the 27 mm board). "
-            "Start 20 mm above floor, stop 10 mm below the top underside. Screw to mounting rails.",
+            f"Cut slats to {SLAT_HEIGHT} mm from 30×27 mm timber (rip 30 mm strips off the "
+            "27 mm board). Start 20 mm above floor, stop 10 mm below the top underside. "
+            "Screw to mounting rails.",
+            f"Left side: the two slats under the front apron are {SHORT_SLAT_HEIGHT} mm, "
+            "stopping 10 mm below the apron's bottom edge (see BOM).",
             "Even ~11 mm gaps, set out evenly across each wall — a scrap spacer helps.",
             "Drive 2× 3.5×35 mm screws per slat end (top and bottom rail).",
             "Front panel: slats run vertically across X, spaced along X.",
@@ -2094,7 +2101,7 @@ def main(force_render: bool = False):
     timber_parts = [
         ("leg", LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
         ("stretcher_apron", STRETCHER_WIDTH, 75, 900),  # representative length
-        ("slat", SLAT_WIDTH, SLAT_DEPTH, 965),
+        ("slat", SLAT_WIDTH, SLAT_DEPTH, SLAT_HEIGHT),
     ]
     for name, w, d, l in timber_parts:
         part = make_box_part(w, d, l)

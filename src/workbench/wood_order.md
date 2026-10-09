@@ -27,14 +27,14 @@ Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9
      - Apron boven links: 52 × 75 × 590 mm — 1×
      - Dwarsverbinding onder links: 52 × 75 × 590 mm — 1×
      - Regel rechterzijde boven: 52 × 75 × 790 mm — 1×
-     - Voor-apron: zaag 52 × 75 × 1820 mm en herscheur tot **52 × 40** mm (ondieper i.v.m. ruimte voor de gereedschapswagen) — 1×
-   - Zaagplan (3 van de 4 stroken nodig, 1 strook reserve): strook 1 = 1820 + 590 · strook 2 = 1820 + 590 · strook 3 = 790 + 540.
+     - Voor-apron: zaag 52 × 75 × 1858 mm en herscheur tot **52 × 40** mm (ondieper i.v.m. ruimte voor de gereedschapswagen) — 1×
+   - Zaagplan (3 van de 4 stroken nodig, 1 strook reserve): strook 1 = 1858 + 590 · strook 2 = 1820 + 590 · strook 3 = 790 + 540.
 
 5. **1× Beuken gestoomd & geschuurd — 42 × 150 × 2000 mm** — €17,39/st — **€17,39**
    - Slat-montageregels (**42 mm** dik i.v.m. de verzonken latten). Splijt in 2 stroken van 75 mm; zaag per strook 1× 540 mm (voorzijde) + 1× 790 mm (linkerzijde uitbouw) = 1330 mm per strook. Totaal 4 regels: 2× 540 (voor, boven + onder) en 2× 790 (uitbouw-links, boven + onder). Rest ≈ 2 × 670 mm reststuk.
 
 6. **3× Beuken gestoomd & geschuurd — 27 × 200 × 3000 mm** — €22,36/st — **€67,08**
-   - Decoratieve latten **30 × 27 mm** (geen herscheuren — de 27 mm plankdikte is meteen de lat-diepte). Per plank: scheur in stroken van **30 mm** breed (±5/plank) en kap op 965 mm (3 latten/strook) → ±15 latten/plank, **±45 totaal**. Nodig: **32** (13 voor + 19 zijkant). Marge dekt zaagverlies/uitval.
+   - Decoratieve latten **30 × 27 mm** (geen herscheuren — de 27 mm plankdikte is meteen de lat-diepte). Per plank: scheur in stroken van **30 mm** breed (±5/plank) en kap op 965 mm (3 latten/strook) → ±15 latten/plank, **±45 totaal**. Nodig: **32** (13 voor + 19 zijkant, waarvan 2 zijlatten onder de voor-apron op **925 mm**). Marge dekt zaagverlies/uitval.
 
 ### Totaal
 
@@ -58,7 +58,7 @@ Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9
 - **Constructiehout (regel 4):** breedte 160 mm i.p.v. 150 zodat na het splijten écht 2× 75 mm overblijft (de zaagsnede van ±4 mm valt in de extra 10 mm). In de lengte ruim voldoende: ±6,2 m onderdelen uit 12 m strook.
 - **Muur is 18 mm OSB + 100 mm PIR:** de muur draagt niets — alle zes poten van 995 mm staan op de vloer en dragen het blad. Eerst de bank op de poten waterpas stellen (lage poot opvullen of aanschrijven), dán de achter-apron met 6× 6×80 schroeven (ca. om de 500 mm, waar mogelijk in een stijl) aan de OSB schroeven, puur tegen scheeftrekken.
 - **Achter-apron in 2 delen:** de middelste muurpoot (bij de uitbouw) loopt door tot het blad, dus één doorlopende achter-apron van 2440 mm past er niet langs zonder de poot uit te sparen. Twee delen (1820 + 540) die tussen de poten stoten, elk met pocketschroeven in de pootvlakken, houden het bij simpele stuiknaden.
-- **Voor-apron 1820 mm:** stoot tegen de binnenkant van de linker voorpoot en eindigt in het vlak van de buitenkant van de uitbouw-linker pootkolom (bij x = de lattenwand). Hij loopt dus niet door de lattenwand heen; het rechter uiteinde wordt door de bladschroeven vastgehouden en er blijft 11 mm schaduwvoeg tot de latten.
+- **Voor-apron 1858 mm:** stoot tegen de binnenkant van de linker voorpoot en aan de andere kant tegen de bovenregel van de uitbouw-linkerzijde (de 42 mm montageregel), met pocketschroeven aan beide uiteinden. Hij loopt daarbij door de uitbouw-linker pootkolom heen, waar geen poot staat maar wél de zijlattenwand: de twee zijlatten onder de apron worden 925 mm (stoppen 10 mm onder de apron). Daarnaast de apron om de ±300 mm van onderen in het blad schroeven (loopt met de draad van het blad mee).
 - **Slat-montageregels (regel 5):** 42 mm dik (dichtstbijzijnde standaardmaat) en gelijk met de binnenkant van de pootkolom — zo vallen de 27 mm latten **11 mm verzonken** achter de pootvoorkant (steken dus niet uit). Dit geldt voor de voorzijde én de linkerzijde van de uitbouw: de boven- en onderregel van die linkerzijde zijn tegelijk de montageregels van de zijlatten en komen daarom óók uit het 42 mm hout (met 52 mm hout zouden de latten 10 mm in de regel steken).
 - **Latten (regel 6):** geen herscheuren op dikte — de 27 mm plankdikte is meteen de lat-diepte (30 mm zichtbreedte uit de scheur). 3 planken geven ±45 latten voor 32 benodigd (buffer voor zaagsnede en uitval).
 - **Even verdeling:** de gaten tussen de latten zijn gelijk verdeeld over de hele voorzijde (±11 mm, ook aan de uiteinden); dezelfde gatmaat is op de linkerzijde gebruikt.
