@@ -18,7 +18,7 @@ Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9
 2. **1× Beuken gestoomd & geschuurd — 52 × 200 × 2000 mm** — €28,70/st — **€28,70**
 
 3. **2× Eiken balk — 80 × 80 × 3100 mm** — €28,37/st — **€56,73**
-   - Poten: 3 poten van 995 mm per balk (3 × 995 + zaagsnedes + schoon afkorten ≈ 3008 mm, past in 3100). Totaal 6 poten.
+   - Poten: 3 poten per balk. Balk 1 → 3 vloerpoten van 995 mm (3 × 995 + zaagsnedes + schoon afkorten ≈ 3008 mm, past in 3100). Balk 2 → 3 muurpoten van **980 mm** (hangen 15 mm vrij van de vloer, zie opmerking). Totaal 6 poten.
 
 4. **2× Beuken gestoomd & geschuurd — 52 × 160 × 3000 mm** — €34,44/st — **€68,88**
    - Splijt elke plank in 2 stroken van 75 mm (de 160 mm breedte i.p.v. 150 mm vangt de zaagsnede op, zodat de stroken écht 75 mm worden). 4 stroken van 300 cm totaal. Zaag daaruit:
@@ -55,6 +55,7 @@ Beuken gestoomd & geschuurd 52/27 mm = €1.380/m³ · Eiken balk 8×8 cm = €9
 
 - **Werkblad (regel 1–2):** geen bewerking door de houthandel nodig — je lijmt de planken zelf op de draad en kort het blad daarna af (planken zijn 2800 mm voor een 2700 mm blad, ±100 mm afkortspeling). **Let op de breedte:** 4 × 200 mm is precies 800 mm zónder marge. Elke lijmnaad kost bij het rechtschaven van de kanten 1–3 mm, dus reken op een blad van ±790 mm i.p.v. 800 mm (poten staan dan 45 i.p.v. 50 mm van de voorkant — geen probleem). Wil je gegarandeerd 800 mm, bestel dan een 5e plank van 52 × 200 × 2800 (+€40,19) en scheur het blad na het lijmen op maat.
 - **Poten (regel 3):** balken 3100 mm i.p.v. 3000, zodat 3 poten van 995 mm + zaagsnedes + schoon afkorten ruim passen.
+- **Muurpoten zijn cosmetisch:** de drie poten aan de muurzijde zijn 980 mm en hangen 15 mm vrij van de vloer. Het achterframe (muurpoten + achter-apron) wordt op 15 mm vulplaatjes waterpas gezet en door de achter-apron in de muur verankerd (ca. 5 pluggen op ~600 mm); daarna de vulplaatjes weg. Zo draagt de muur de achterkant van het blad en kan een oneffen vloer het frame nooit scheeftrekken.
 - **Constructiehout (regel 4):** breedte 160 mm i.p.v. 150 zodat na het splijten écht 2× 75 mm overblijft (de zaagsnede van ±4 mm valt in de extra 10 mm). In de lengte ruim voldoende: ±6,2 m onderdelen uit 12 m strook.
 - **Achter-apron in 2 delen:** de middelste muurpoot (bij de uitbouw) loopt door tot het blad, dus één doorlopende achter-apron van 2440 mm past er niet langs zonder de poot uit te sparen. Twee delen (1820 + 540) die tussen de poten stoten, elk met pocketschroeven in de pootvlakken, houden het bij simpele stuiknaden.
 - **Voor-apron 1820 mm:** stoot tegen de binnenkant van de linker voorpoot en eindigt in het vlak van de buitenkant van de uitbouw-linker pootkolom (bij x = de lattenwand). Hij loopt dus niet door de lattenwand heen; het rechter uiteinde wordt door de bladschroeven vastgehouden en er blijft 11 mm schaduwvoeg tot de latten.

@@ -31,6 +31,14 @@ LEG_WIDTH = 80  # oak timber 80×80 mm (per order)
 LEG_DEPTH = 80
 LEG_HEIGHT = 995  # raised 25 mm from 970 to fit a front apron above the tool cart
 
+# The three wall legs are cosmetic: they hang from the wall-anchored back apron and
+# stop short of the floor, so the wall — not the legs — carries the back of the top.
+# One clear load path: an uneven floor can never push a wall leg into bearing and
+# twist the levelled back frame off its anchors.
+WALL_LEG_FLOOR_GAP = 15
+WALL_LEG_HEIGHT = LEG_HEIGHT - WALL_LEG_FLOOR_GAP
+WALL_LEG_Z = WALL_LEG_FLOOR_GAP + WALL_LEG_HEIGHT / 2
+
 STRETCHER_WIDTH = 52  # steamed beech 52×75 mm (per order; ripped from 52×150)
 STRETCHER_HEIGHT = 75
 STRETCHER_INSET = 50
@@ -300,7 +308,8 @@ def get_bom():
     """Return bill of materials as a list of dicts with keys:
     part, material, qty, width_mm, depth_mm, length_mm, note
     """
-    total_legs = len(leg_positions) + len(wall_leg_positions)
+    n_floor_legs = len(leg_positions)
+    n_wall_legs = len(wall_leg_positions)
 
     # Stretcher/apron lengths — compute from geometry (front leg ↔ wall, inner faces)
     main_left_span = wall_span_y - LEG_DEPTH
@@ -317,13 +326,25 @@ def get_bom():
     return [
         # Legs
         {
-            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm",
+            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm — floor",
             "material": "Oak timber",
-            "qty": total_legs,
+            "qty": n_floor_legs,
             "width_mm": LEG_WIDTH,
             "depth_mm": LEG_DEPTH,
             "length_mm": LEG_HEIGHT,
-            "note": "All structural legs",
+            "note": "Structural floor legs (front-left + 2 extension)",
+        },
+        {
+            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm — wall",
+            "material": "Oak timber",
+            "qty": n_wall_legs,
+            "width_mm": LEG_WIDTH,
+            "depth_mm": LEG_DEPTH,
+            "length_mm": WALL_LEG_HEIGHT,
+            "note": (
+                f"Cosmetic; hang from the wall-anchored back apron, {WALL_LEG_FLOOR_GAP}mm "
+                "clear of the floor — the wall carries the back of the top"
+            ),
         },
         # Main left stretcher
         {
@@ -460,7 +481,10 @@ def get_bom():
             "width_mm": None,
             "depth_mm": None,
             "length_mm": 120,
-            "note": "Back frame anchored to wall at ~600mm centres; level before fixing",
+            "note": (
+                "Structural: carries the back of the top (wall legs are off the floor). "
+                "Back frame anchored at ~600mm centres; level before fixing"
+            ),
         },
         {
             "part": "Wood screw 3.5×35mm",
@@ -495,9 +519,9 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
     # the rest of the bench against, so no loose legs need balancing.
     for name, lx, ly in wall_leg_positions:
         assy.add(
-            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
+            box(LEG_WIDTH, LEG_DEPTH, WALL_LEG_HEIGHT),
             name=name,
-            loc=loc(lx, ly, LEG_HEIGHT / 2),
+            loc=loc(lx, ly, WALL_LEG_Z),
             color=Color("saddlebrown"),
         )
     for name, lx, ly, x, y, z in main_aprons:
@@ -674,16 +698,16 @@ def make_workbench(include_props: bool = True):
             color=Color("peru"),
         )
 
-    # ── Wall legs (back-left, back-right, ext-back-left — floor-to-ceiling) ──
+    # ── Wall legs (back-left, back-right, ext-back-left — cosmetic, off the floor) ──
     for label, x in [
         ("wall_back_left", left_x),
         ("wall_back_right", right_x),
         ("ext_back_left", ext_left_leg_x),
     ]:
         assy.add(
-            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
+            box(LEG_WIDTH, LEG_DEPTH, WALL_LEG_HEIGHT),
             name=f"leg_{label}",
-            loc=loc(x, wall_back_y, LEG_HEIGHT / 2),
+            loc=loc(x, wall_back_y, WALL_LEG_Z),
             color=Color("peru"),
         )
 

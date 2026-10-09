@@ -66,6 +66,8 @@ from workbench.workbench_v2 import (
     TABLE_LENGTH,
     TABLE_THICKNESS,
     TABLE_WIDTH,
+    WALL_LEG_FLOOR_GAP,
+    WALL_LEG_HEIGHT,
     ext_front_y,
     ext_left_leg_x,
     front_apron_clearance,
@@ -277,7 +279,11 @@ def page_title(c, page_num, total_pages, iso_rl):
         ("Leg section", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
         ("Stretchers / Aprons", f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm steamed beech"),
         ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {STRETCHER_HEIGHT} mm beech (recessed slat wall)"),
-        ("Back", "Back frame (3 legs + apron) fixed to wall, levelled — build datum"),
+        (
+            "Back",
+            "Back frame (3 cosmetic legs + apron) anchored to wall, levelled — build datum; "
+            "the wall carries the back of the top",
+        ),
         ("Slat panels", "30 × 27 mm, even ~11 mm gaps"),
         ("Twinset storage", "6× D12 twinsets (3 cols × 2 rows)"),
         ("Sheets included", f"{total_pages} (title, BOM, elevations, plan, manual, details)"),
@@ -572,19 +578,23 @@ IKEA_STEPS = [
         "title": "Step 1 — Build & Mount the Wall-Side Back Frame",
         "icon": "1",
         "bullets": [
-            f"Cut all 6 legs to {LEG_HEIGHT} mm from {LEG_WIDTH}×{LEG_DEPTH} mm oak. "
+            f"Cut the 3 floor legs to {LEG_HEIGHT} mm and the 3 wall legs to "
+            f"{WALL_LEG_HEIGHT} mm from {LEG_WIDTH}×{LEG_DEPTH} mm oak. "
             "Cut the two back aprons to length (seg A and seg B, see BOM).",
-            "Lay the 3 back legs out and pocket-screw the two back aprons between them: "
+            "Lay the 3 wall legs out and pocket-screw the two back aprons between them: "
             "seg A between the left and middle leg, seg B between the middle and right "
             "leg — back faces flush with the wall side, top edges flush with the leg tops.",
-            f"Stand this back frame against the wall with the apron top at {LEG_HEIGHT} mm. "
-            "Check it is dead level with a spirit level — this is the datum for the "
-            "whole bench.",
-            "Fix the back frame to the wall (anchors at ~600 mm centres into masonry "
-            "or studs). It now stands level and stable — no loose legs to balance.",
+            f"Stand this back frame against the wall on {WALL_LEG_FLOOR_GAP} mm packers "
+            f"so the leg tops sit at {LEG_HEIGHT} mm. Check it is dead level with a "
+            "spirit level — this is the datum for the whole bench.",
+            "Fix the back frame to the wall through the back apron (anchors at ~600 mm "
+            "centres into masonry or studs), then pull the packers. The wall legs now "
+            f"hang {WALL_LEG_FLOOR_GAP} mm clear of the floor: they are cosmetic — the "
+            "wall anchors carry the back of the bench, so an uneven floor can never "
+            "twist the frame.",
         ],
         "parts": [
-            f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (back)",
+            f"Wall leg {LEG_WIDTH}×{LEG_DEPTH}×{WALL_LEG_HEIGHT} mm  ×  3 (cosmetic)",
             f"Back apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  2 (seg A, seg B)",
             "Pocket screw 50 mm  ×  8",
             "Wall fixing  ×  5",
@@ -604,7 +614,7 @@ IKEA_STEPS = [
             "check each leg is plumb as you screw it home.",
         ],
         "parts": [
-            f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (floor)",
+            f"Floor leg {LEG_WIDTH}×{LEG_DEPTH}×{LEG_HEIGHT} mm  ×  3",
             f"Apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  1 (left)",
             f"Ext-left top rail {SLAT_RAIL_THICKNESS}×{STRETCHER_HEIGHT} mm  ×  1 (slat rail)",
             f"Right top rail {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  1",
@@ -777,7 +787,10 @@ def page_details(c, page_num, total_pages):
         ("Overall width (main)", f"{TABLE_WIDTH} mm"),
         ("Extension depth", f"{EXT_DEPTH} mm"),
         ("Total depth", f"{TABLE_WIDTH + EXT_DEPTH} mm"),
-        ("Leg height", f"{LEG_HEIGHT} mm"),
+        (
+            "Leg height",
+            f"{LEG_HEIGHT} mm (wall legs {WALL_LEG_HEIGHT}, {WALL_LEG_FLOOR_GAP} off floor)",
+        ),
         ("Tabletop thickness", f"{TABLE_THICKNESS} mm"),
         ("Overall height", f"{LEG_HEIGHT + TABLE_THICKNESS} mm"),
         ("Legs", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
@@ -834,7 +847,9 @@ def page_details(c, page_num, total_pages):
             [
                 f"{APRON_THICKNESS}×{APRON_HEIGHT} mm beech, back face flush with the wall.",
                 "Two pieces, one per bay, each butting a leg face at both ends.",
-                "Back frame is fixed to the wall and levelled — built first as the datum.",
+                "Back frame is anchored to the wall and levelled — built first as the datum.",
+                f"Wall legs stop {WALL_LEG_FLOOR_GAP} mm short of the floor (cosmetic): "
+                "the anchors carry the load.",
             ],
         ),
         (
@@ -1456,7 +1471,8 @@ def page_joinery_detail(c, page_num, total_pages):
         "All frame joints (legs to stretchers, aprons and rails) are pocket-screwed "
         "— no mortise & tenon, no recesses to cut.",
         "2× 50 mm pocket screws per joint end (Kreg-style jig), with wood glue on the butt face.",
-        "Back frame (legs + 2 aprons) is fixed to the wall and levelled first.  "
+        "Back frame (legs + 2 aprons) is anchored to the wall and levelled first; "
+        f"its legs hang {WALL_LEG_FLOOR_GAP} mm off the floor (cosmetic).  "
         "Tabletop: figure-8 clips from below (wood-movement allowance).",
         "Dowels are an equivalent alternative if you prefer no visible pocket holes.",
         "See BOM for hardware quantities.",
