@@ -1,3 +1,5 @@
+> **VEROUDERD — niet gebruiken voor bestellen.** Dit is de bestelbon van het oude ontwerp (poten 970 mm, eiken wandbalk, latten 20 × 15 mm, prijslijst nov. 2025). De actuele bestelling staat in `wood_order.md`.
+
 # Bestelbon — Fijn Hout Drenthe
 ## Werkbank v2
 

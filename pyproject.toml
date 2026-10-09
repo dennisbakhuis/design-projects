@@ -46,3 +46,6 @@ ignore = [
 
 [tool.ruff.lint.isort]
 known-first-party = ["src", "helper_objects"]
+
+[tool.uv]
+default-groups = ["dev", "editor"]

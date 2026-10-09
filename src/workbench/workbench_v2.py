@@ -6,7 +6,8 @@ legs, stretchers, aprons, slat walls, and layout props (D12 twinsets,
 HBM tool cart).
 
 Run with:
-    uv run python src/workbench/workbench_v2.py --svg
+    uv run python src/workbench/workbench_v2.py --svg     # export orthographic SVG views
+    uv run python src/workbench/workbench_v2.py --check   # report overlapping parts
 """
 
 import sys
@@ -28,7 +29,7 @@ TABLE_THICKNESS = 52  # steamed beech 52 mm (per order)
 
 LEG_WIDTH = 80  # oak timber 80×80 mm (per order)
 LEG_DEPTH = 80
-LEG_HEIGHT = 970
+LEG_HEIGHT = 995  # raised 25 mm from 970 to fit a front apron above the tool cart
 
 STRETCHER_WIDTH = 52  # steamed beech 52×75 mm (per order; ripped from 52×150)
 STRETCHER_HEIGHT = 75
@@ -36,43 +37,48 @@ STRETCHER_INSET = 50
 STRETCHER_Z = 150
 
 APRON_HEIGHT = 75  # matches stretcher cross-section
-APRON_THICKNESS = STRETCHER_WIDTH  # 50 mm, same as stretcher width
+APRON_THICKNESS = STRETCHER_WIDTH  # 52 mm, same as stretcher width
 
-# ── Mortise & Tenon joint dimensions ────────────────────────────────────────
-TENON_THICKNESS = 18  # mm  (from 50mm stock; 16mm shoulder each face)
-TENON_HEIGHT = 60  # mm  (from 75mm stock; 7.5mm shoulder top & bottom)
-TENON_LENGTH = 30  # mm  (depth into leg; leg is 75mm, leaves 45mm core)
-MORTISE_DEPTH = 32  # mm  (2mm clearance at bottom vs tenon length)
+# Front apron over segment A: shallower than the side aprons so the 920 mm
+# tool cart clears beneath it. Bottom edge = LEG_HEIGHT - FRONT_APRON_HEIGHT
+# = 955 mm → 35 mm clearance above the cart.
+FRONT_APRON_HEIGHT = 40
+CART_HEIGHT = 920  # HBM 146 cm tool cart, floor to top of wood surface
+
+# All frame joints are pocket-screwed (Kreg-style jig) — no mortise & tenon.
 
 # D12 twinset arrangement: 3 columns x 2 rows = 6 twinsets / 12 tanks
 TWINSET_COLS = 3
 TWINSET_ROWS = 2
 
 # ── Twinset front slat wall ───────────────────────────────────────────────
-SLAT_WIDTH = 20  # face width of each slat (X direction), mm
-SLAT_DEPTH = 15  # depth of each slat (Y direction), mm
-SLAT_GAP = 10  # gap between slats, mm
+SLAT_WIDTH = 30  # visible face width of each slat (rip width), mm
+SLAT_DEPTH = 27  # depth = beech board thickness used as-is (no resaw), mm
+SLAT_RAIL_THICKNESS = 42  # slat-mounting rail depth — nearest stock thickness (beech 42 mm)
 SLAT_BOTTOM_Z = 20  # 2 cm above floor
-SLAT_TOP_CLEARANCE = 10  # 1 cm below underside of top → slat = 970−20−10 = 940 mm
-SLAT_WALL_INSET = 10  # how far inside the leg front face the slat wall sits, mm
+SLAT_TOP_CLEARANCE = 10  # 1 cm below underside of top → slat = 995−20−10 = 965 mm
+# Recess: with the slat rail flush to the leg backs, the slat face sits
+# LEG_DEPTH − SLAT_RAIL_THICKNESS − SLAT_DEPTH = 80 − 42 − 27 = 11 mm behind the leg face.
+SLAT_WALL_INSET = LEG_DEPTH - SLAT_RAIL_THICKNESS - SLAT_DEPTH
+# SLAT_GAP is computed below (even division of the front face), once leg X positions exist.
 
 EXT_DEPTH = 200
 EXT_LENGTH = 800  # mm — widened from 780 to give 34mm clearance left of twinsets
-FILLET_RADIUS = 100
+FILLET_RADIUS = 100  # inside (concave) corner of the L
+CORNER_FILLET_RADIUS = 40  # exposed outer corners (front-left + the two extension corners)
 
-# Wall beam parameters (mounts flush against the wall at back of table)
-WALL_BEAM_WIDTH = 80  # oak timber 80×80 mm (per order)
-WALL_BEAM_HEIGHT = 80  # depth into wall (Y)
-WALL_BEAM_LENGTH = TABLE_LENGTH - 2 * STRETCHER_INSET  # inset on left and right sides
+# The back is closed by a back apron (same section as the side aprons) flush with
+# the wall, pocket-screwed to the three back legs. This back frame is built first,
+# fixed to the wall and levelled — it is the datum the rest of the bench builds onto.
 
 OUTPUT_DIR = Path(__file__).parent
 
 # ── Main table leg positions ─────────────────────────────────────────────────
 #
 # The main table is a rectangle centered at the origin. One leg supports
-# the front-left corner. The back is supported by a wall beam instead of
-# legs. The front-right corner has no leg because the extension meets the
-# table there.
+# the front-left corner. The back is supported by three legs flush against
+# the wall (joined by a back apron). The front-right corner has no leg
+# because the extension meets the table there.
 
 leg_inset_x = STRETCHER_INSET + LEG_WIDTH / 2
 leg_inset_y = STRETCHER_INSET + LEG_DEPTH / 2
@@ -103,6 +109,22 @@ ext_leg_positions = [
 # ── Derived dimensions ───────────────────────────────────────────────────────
 
 APRON_Z = LEG_HEIGHT - APRON_HEIGHT / 2
+FRONT_APRON_Z = LEG_HEIGHT - FRONT_APRON_HEIGHT / 2  # top flush with leg tops
+
+# Front apron spans segment A in X between the leg columns: it butts the inner
+# (right) face of the front-left leg and ends in the plane of the outer (left) face
+# of the ext-left leg column. The side slat wall hangs in that column 11 mm behind
+# the leg faces, so the apron must not run past x = 600 or it would cut through the
+# slats. Its left end is pocket-screwed to the leg; its right end is carried by the
+# tabletop fixing (pocket screws up into the top), leaving an 11 mm shadow gap to
+# the slats. Every joint stays a simple pocket-screw butt.
+# (ext_left_leg_x is defined further down; recompute inline to keep this near APRON_Z.)
+_ext_left_leg_x = ext_left_edge_x + leg_inset_x
+_front_apron_left = left_x + LEG_WIDTH / 2
+_front_apron_right = _ext_left_leg_x - LEG_WIDTH / 2
+front_apron_span_x = _front_apron_right - _front_apron_left
+front_apron_mid_x = (_front_apron_left + _front_apron_right) / 2
+front_apron_clearance = (LEG_HEIGHT - FRONT_APRON_HEIGHT) - CART_HEIGHT  # 35 mm
 
 main_span_x = abs(left_x - right_x)
 main_span_y = abs(front_y - back_y)
@@ -141,20 +163,22 @@ def make_tabletop():
         .translate((0, 0, -TABLE_THICKNESS / 2))
     )
 
+    # Round the three exposed outer corners: front-left, ext front-left, ext front-right.
+    # (Back corners A,B stay square against the wall.)
+    for pt in [(-half_l, -half_w, 0), (corner_x, corner_y, 0), (half_l, corner_y, 0)]:
+        result = (
+            result.edges("|Z")
+            .edges(cq.selectors.NearestToPointSelector(pt))
+            .fillet(CORNER_FILLET_RADIUS)
+        )
+
+    # Inside (concave) corner of the L gets the generous fillet.
     inside_corner = (corner_x, -half_w, 0)
     return (
         result.edges("|Z")
         .edges(cq.selectors.NearestToPointSelector(inside_corner))
         .fillet(FILLET_RADIUS)
     )
-
-
-def make_wall_beam():
-    """Wall-mounted beam flush against the back wall.
-
-    Inset on X sides by STRETCHER_INSET. 80 mm deep (Y) x 120 mm tall (Z).
-    """
-    return cq.Workplane("XY").box(WALL_BEAM_LENGTH, WALL_BEAM_HEIGHT, WALL_BEAM_WIDTH)
 
 
 def slat_wall_positions(total_width: float) -> list[float]:
@@ -175,17 +199,62 @@ main_stretchers = [
     ("left", STRETCHER_WIDTH, wall_span_y - LEG_DEPTH, left_x, wall_center_y, STRETCHER_Z),
 ]
 
+# Back aprons: run in X along the wall, back face flush with the wall (= leg back
+# faces), same section as the other aprons. The middle back leg (ext_back_left) is
+# full height and sits in the way, so the back apron is two pieces that butt the
+# leg faces: A between the left wall leg and the middle leg, B between the middle
+# leg and the right wall leg. Each end is pocket-screwed into a leg.
+back_apron_y = wall_back_y + LEG_DEPTH / 2 - APRON_THICKNESS / 2
+_ext_back_left_x = ext_left_edge_x + leg_inset_x
+back_apron_a_x1 = left_x + LEG_WIDTH / 2
+back_apron_a_x2 = _ext_back_left_x - LEG_WIDTH / 2
+back_apron_b_x1 = _ext_back_left_x + LEG_WIDTH / 2
+back_apron_b_x2 = right_x - LEG_WIDTH / 2
+back_apron_a_len = back_apron_a_x2 - back_apron_a_x1
+back_apron_b_len = back_apron_b_x2 - back_apron_b_x1
+
 main_aprons = [
-    ("left", APRON_THICKNESS, wall_span_y + LEG_DEPTH, left_x, wall_center_y, APRON_Z),
+    # Side apron — butts between the inner faces of the front leg and the back leg
+    # (same as the stretcher below) so it does not cross the front apron.
+    ("left", APRON_THICKNESS, wall_span_y - LEG_DEPTH, left_x, wall_center_y, APRON_Z),
+    # Back aprons — run in X, flush with the wall, one piece per bay.
+    (
+        "back_a",
+        back_apron_a_len,
+        APRON_THICKNESS,
+        (back_apron_a_x1 + back_apron_a_x2) / 2,
+        back_apron_y,
+        APRON_Z,
+    ),
+    (
+        "back_b",
+        back_apron_b_len,
+        APRON_THICKNESS,
+        (back_apron_b_x1 + back_apron_b_x2) / 2,
+        back_apron_y,
+        APRON_Z,
+    ),
 ]
 
 ext_mid_x = (ext_leg_positions[0][1] + ext_leg_positions[1][1]) / 2
 ext_front_leg_y = ext_leg_positions[0][2]
 ext_left_leg_x = ext_left_edge_x + leg_inset_x  # X of ext back-left leg
 
-# ext_left stretcher/apron now spans from ext_front_left leg to wall_back_y
+# Even slat gap: divide the front slat face so all gaps (including the two end gaps)
+# are equal. Pick the slat count whose resulting gap is closest to ~10 mm, then reuse
+# that same gap on the left-side wall.
+_front_slat_span = (right_x - LEG_WIDTH / 2) - (ext_left_leg_x + LEG_WIDTH / 2)
+_n_front_slats = max(1, round((_front_slat_span - 10) / (SLAT_WIDTH + 10)))
+SLAT_GAP = (_front_slat_span - _n_front_slats * SLAT_WIDTH) / (_n_front_slats + 1)
+
+# ext_left stretcher/apron span from the ext_front_left leg to the ext_back_left wall
+# leg. They double as the mounting rails for the left side slat wall, so like the
+# front rails they are 42 mm stock flush with the inner face of the leg column:
+# 80 − 42 − 27 = 11 mm recess for the slats, and the slats butt the rail face
+# instead of running into it.
 ext_left_span_y = abs(wall_back_y - ext_front_leg_y)
 ext_left_center_y = (wall_back_y + ext_front_leg_y) / 2
+ext_left_rail_x = ext_left_leg_x + LEG_WIDTH / 2 - SLAT_RAIL_THICKNESS / 2
 
 # ext_front stretcher/apron mid-points (unchanged, use for ext_front members)
 ext_stretcher_mid_y = (back_y + ext_front_leg_y - LEG_DEPTH / 2) / 2
@@ -194,9 +263,9 @@ ext_apron_mid_y = (back_y + ext_front_leg_y + LEG_DEPTH / 2) / 2
 ext_stretchers = [
     (
         "ext_left",
-        STRETCHER_WIDTH,
+        SLAT_RAIL_THICKNESS,
         ext_left_span_y - LEG_DEPTH,
-        ext_left_leg_x + LEG_WIDTH / 2 - STRETCHER_WIDTH / 2,
+        ext_left_rail_x,
         ext_left_center_y,
         STRETCHER_Z,
     ),
@@ -205,9 +274,9 @@ ext_stretchers = [
 ext_aprons = [
     (
         "ext_left",
-        APRON_THICKNESS,
-        ext_left_span_y + LEG_DEPTH,
-        ext_left_leg_x + LEG_WIDTH / 2 - APRON_THICKNESS / 2,
+        SLAT_RAIL_THICKNESS,
+        ext_left_span_y - LEG_DEPTH,
+        ext_left_rail_x,
         ext_left_center_y,
         APRON_Z,
     ),
@@ -233,13 +302,13 @@ def get_bom():
     """
     total_legs = len(leg_positions) + len(wall_leg_positions)
 
-    # Stretcher/apron lengths — compute from geometry
-    main_left_span = abs(wall_back_y - ext_front_leg_y) - LEG_DEPTH
+    # Stretcher/apron lengths — compute from geometry (front leg ↔ wall, inner faces)
+    main_left_span = wall_span_y - LEG_DEPTH
     front_rail_span = (right_x - LEG_WIDTH / 2) - (ext_left_leg_x + LEG_WIDTH / 2)
     right_rail_span = abs(wall_back_y - LEG_DEPTH / 2 - (ext_front_leg_y + LEG_DEPTH / 2))
 
     # Slat counts
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 940 mm
+    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
     front_wall_span = (right_x - LEG_WIDTH / 2) - (ext_left_leg_x + LEG_WIDTH / 2)
     n_front_slats = int(front_wall_span // (SLAT_WIDTH + SLAT_GAP))
     side_wall_span = (wall_back_y - LEG_DEPTH / 2) - (ext_front_leg_y + LEG_DEPTH / 2)
@@ -266,16 +335,6 @@ def get_bom():
             "length_mm": round(main_left_span),
             "note": "Front-left to wall, bottom rail",
         },
-        # ext_left stretcher
-        {
-            "part": f"Stretcher {STRETCHER_WIDTH}×75mm — ext. left",
-            "material": "Steamed beech",
-            "qty": 1,
-            "width_mm": STRETCHER_WIDTH,
-            "depth_mm": STRETCHER_HEIGHT,
-            "length_mm": round(ext_left_span_y - LEG_DEPTH),
-            "note": "Ext. left side, bottom rail",
-        },
         # Main left apron
         {
             "part": f"Apron {APRON_THICKNESS}×75mm — left side",
@@ -286,35 +345,60 @@ def get_bom():
             "length_mm": round(main_left_span),
             "note": "Front-left to wall, top rail",
         },
-        # ext_left apron
+        # Front apron (segment A)
         {
-            "part": f"Apron {APRON_THICKNESS}×75mm — ext. left",
+            "part": f"Apron {APRON_THICKNESS}×{FRONT_APRON_HEIGHT}mm — front",
+            "material": "Steamed beech",
+            "qty": 1,
+            "width_mm": APRON_THICKNESS,
+            "depth_mm": FRONT_APRON_HEIGHT,
+            "length_mm": round(front_apron_span_x),
+            "note": (
+                f"Front edge, seg A; shallow for {front_apron_clearance:.0f}mm cart clearance. "
+                "Butts front-left leg; right end stops at ext-left leg line (fixed via top)"
+            ),
+        },
+        # Back aprons (flush with wall, one per bay)
+        {
+            "part": f"Apron {APRON_THICKNESS}×{APRON_HEIGHT}mm — back, seg A",
             "material": "Steamed beech",
             "qty": 1,
             "width_mm": APRON_THICKNESS,
             "depth_mm": APRON_HEIGHT,
-            "length_mm": round(ext_left_span_y + LEG_DEPTH),
-            "note": "Ext. left side, top rail",
+            "length_mm": round(back_apron_a_len),
+            "note": "Back edge, flush with wall; between left wall leg and middle wall leg",
         },
-        # Wall beam
         {
-            "part": f"Wall beam {WALL_BEAM_WIDTH}×{WALL_BEAM_HEIGHT}mm",
-            "material": "Oak timber",
+            "part": f"Apron {APRON_THICKNESS}×{APRON_HEIGHT}mm — back, seg B",
+            "material": "Steamed beech",
             "qty": 1,
-            "width_mm": WALL_BEAM_WIDTH,
-            "depth_mm": WALL_BEAM_HEIGHT,
-            "length_mm": WALL_BEAM_LENGTH,
-            "note": "Wall-mounted rear beam; lag screws into wall",
+            "width_mm": APRON_THICKNESS,
+            "depth_mm": APRON_HEIGHT,
+            "length_mm": round(back_apron_b_len),
+            "note": "Back edge, flush with wall; between middle wall leg and right wall leg",
         },
         # Twinset front mounting rails (bottom + top)
         {
-            "part": f"Mounting rail {STRETCHER_WIDTH}×75mm — front",
-            "material": "Steamed beech",
+            "part": f"Mounting rail {SLAT_RAIL_THICKNESS}×75mm — front",
+            "material": "Steamed beech (42mm)",
             "qty": 2,
-            "width_mm": STRETCHER_WIDTH,
+            "width_mm": SLAT_RAIL_THICKNESS,
             "depth_mm": STRETCHER_HEIGHT,
             "length_mm": round(front_rail_span),
-            "note": "Bottom + top rail for front slat wall",
+            "note": "Bottom + top rail for front slat wall (42mm stock, flush w/ leg backs)",
+        },
+        # Ext-left side mounting rails (bottom stretcher + top apron of the ext-left side)
+        {
+            "part": f"Mounting rail {SLAT_RAIL_THICKNESS}×75mm — ext. left side",
+            "material": "Steamed beech (42mm)",
+            "qty": 2,
+            "width_mm": SLAT_RAIL_THICKNESS,
+            "depth_mm": STRETCHER_HEIGHT,
+            "length_mm": round(ext_left_span_y - LEG_DEPTH),
+            "note": (
+                "Bottom + top rail, ext. left side; also carry the side slat wall "
+                "(42mm stock, flush w/ inner leg face)"
+            ),
         },
         # Right side top rail
         {
@@ -341,7 +425,7 @@ def get_bom():
         },
         # Front slats
         {
-            "part": "Slat 20×15mm — front wall",
+            "part": "Slat 30×27mm — front wall",
             "material": "Solid timber",
             "qty": n_front_slats,
             "width_mm": SLAT_WIDTH,
@@ -351,7 +435,7 @@ def get_bom():
         },
         # Side slats
         {
-            "part": "Slat 20×15mm — left side wall",
+            "part": "Slat 30×27mm — left side wall",
             "material": "Solid timber",
             "qty": n_side_slats,
             "width_mm": SLAT_WIDTH,
@@ -370,13 +454,13 @@ def get_bom():
             "note": "Leg-to-apron/stretcher joints (~4 per joint)",
         },
         {
-            "part": "Lag screw M10×120mm",
+            "part": "Wall fixing (back frame to wall)",
             "material": "Steel (hot-dip galv.)",
-            "qty": 6,
+            "qty": 5,
             "width_mm": None,
             "depth_mm": None,
             "length_mm": 120,
-            "note": "Wall beam to masonry/stud wall",
+            "note": "Back frame anchored to wall at ~600mm centres; level before fixing",
         },
         {
             "part": "Wood screw 3.5×35mm",
@@ -396,24 +480,19 @@ def get_bom():
 def make_workbench_stage(stage: int) -> cq.Assembly:
     """Build a partial assembly for IKEA-style manual illustrations.
 
-    Stages:
-      0 — legs only
-      1 — legs + stretchers
-      2 — legs + stretchers + aprons + wall beam
-      3 — add tabletop
-      4 — add slat mounting rails
-      5 — full assembly (slats included, no props)
+    Stages (built from the wall outward, off a levelled datum):
+      0 — wall-side back frame: 3 back legs + back apron (mounted & levelled)
+      1 — add floor legs + side aprons, tied to the levelled back frame
+      2 — add front apron + front/right top rails
+      3 — add bottom stretchers + front bottom rail
+      4 — add tabletop (final structural element)
+      5 — full assembly (decorative slats hung on the rails, no props)
     """
     assy = cq.Assembly(name="workbench_stage")
 
-    # ── Legs ────────────────────────────────────────────────────────────
-    for name, lx, ly in leg_positions:
-        assy.add(
-            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
-            name=name,
-            loc=loc(lx, ly, LEG_HEIGHT / 2),
-            color=Color("saddlebrown"),
-        )
+    # ── Stage 0: wall-side back frame (3 back legs + back apron) ─────────
+    # Built first, fixed to the wall and levelled — a stable datum to build
+    # the rest of the bench against, so no loose legs need balancing.
     for name, lx, ly in wall_leg_positions:
         assy.add(
             box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
@@ -421,10 +500,72 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
             loc=loc(lx, ly, LEG_HEIGHT / 2),
             color=Color("saddlebrown"),
         )
+    for name, lx, ly, x, y, z in main_aprons:
+        if not name.startswith("back"):
+            continue
+        assy.add(
+            box(lx, ly, APRON_HEIGHT), name=f"a_{name}", loc=loc(x, y, z), color=Color("burlywood")
+        )
     if stage < 1:
         return assy
 
-    # ── Stretchers ──────────────────────────────────────────────────────
+    # ── Stage 1: floor legs + side aprons, tied to the levelled back ─────
+    for name, lx, ly in leg_positions:
+        assy.add(
+            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
+            name=name,
+            loc=loc(lx, ly, LEG_HEIGHT / 2),
+            color=Color("saddlebrown"),
+        )
+    for name, lx, ly, x, y, z in main_aprons:
+        if name.startswith("back"):
+            continue
+        assy.add(
+            box(lx, ly, APRON_HEIGHT), name=f"a_{name}", loc=loc(x, y, z), color=Color("burlywood")
+        )
+    for name, lx, ly, x, y, z in ext_aprons:
+        assy.add(
+            box(lx, ly, APRON_HEIGHT), name=f"ae_{name}", loc=loc(x, y, z), color=Color("burlywood")
+        )
+    # Right-side top rail — ties the ext-front-right leg back to the wall leg
+    # (the right-side equivalent of the left apron), so no floor leg stands free.
+    right_rail_x = right_x  # centred on the right leg, like the left apron/stretcher
+    side_y_front = ext_front_leg_y + LEG_DEPTH / 2
+    side_y_back = wall_back_y - LEG_DEPTH / 2
+    right_rail_span = side_y_back - side_y_front
+    right_rail_cy = (side_y_front + side_y_back) / 2
+    assy.add(
+        box(STRETCHER_WIDTH, right_rail_span, APRON_HEIGHT),
+        name="right_rail_top",
+        loc=loc(right_rail_x, right_rail_cy, APRON_Z),
+        color=Color("peru"),
+    )
+    if stage < 2:
+        return assy
+
+    # ── Stage 2: front apron + front top rail (the front-face members) ───
+    assy.add(
+        box(front_apron_span_x, APRON_THICKNESS, FRONT_APRON_HEIGHT),
+        name="a_front",
+        loc=loc(front_apron_mid_x, front_y, FRONT_APRON_Z),
+        color=Color("burlywood"),
+    )
+    # Front top rail — 42 mm thick, flush with the leg backs (also the top slat rail).
+    rail_y = ext_front_leg_y + LEG_DEPTH / 2 - SLAT_RAIL_THICKNESS / 2
+    front_slat_x_left = ext_left_leg_x + LEG_WIDTH / 2
+    front_slat_x_right = right_x - LEG_WIDTH / 2
+    front_rail_span = front_slat_x_right - front_slat_x_left
+    front_rail_mid_x = (front_slat_x_left + front_slat_x_right) / 2
+    assy.add(
+        box(front_rail_span, SLAT_RAIL_THICKNESS, APRON_HEIGHT),
+        name="front_rail_top",
+        loc=loc(front_rail_mid_x, rail_y, APRON_Z),
+        color=Color("peru"),
+    )
+    if stage < 3:
+        return assy
+
+    # ── Stage 3: bottom stretchers + front bottom rail ───────────────────
     for name, lx, ly, x, y, z in main_stretchers:
         assy.add(
             box(lx, ly, STRETCHER_HEIGHT),
@@ -439,74 +580,33 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
             loc=loc(x, y, z),
             color=Color("burlywood"),
         )
-    if stage < 2:
-        return assy
-
-    # ── Aprons + wall beam ───────────────────────────────────────────────
-    for name, lx, ly, x, y, z in main_aprons:
-        assy.add(
-            box(lx, ly, APRON_HEIGHT), name=f"a_{name}", loc=loc(x, y, z), color=Color("burlywood")
-        )
-    for name, lx, ly, x, y, z in ext_aprons:
-        assy.add(
-            box(lx, ly, APRON_HEIGHT), name=f"ae_{name}", loc=loc(x, y, z), color=Color("burlywood")
-        )
-    wall_beam_x = (right_x + left_x) / 2
-    wall_beam_len = TABLE_LENGTH - 2 * STRETCHER_INSET
+    bot_rail_y = ext_front_leg_y + LEG_DEPTH / 2 - SLAT_RAIL_THICKNESS / 2
+    bot_rail_x_left = ext_left_leg_x + LEG_WIDTH / 2
+    bot_rail_x_right = right_x - LEG_WIDTH / 2
+    bot_rail_span = bot_rail_x_right - bot_rail_x_left
+    bot_rail_mid_x = (bot_rail_x_left + bot_rail_x_right) / 2
     assy.add(
-        box(wall_beam_len, LEG_DEPTH, LEG_WIDTH),
-        name="wall_beam",
-        loc=loc(wall_beam_x, wall_back_y, APRON_Z),
-        color=Color("saddlebrown"),
+        box(bot_rail_span, SLAT_RAIL_THICKNESS, STRETCHER_HEIGHT),
+        name="front_rail_bot",
+        loc=loc(bot_rail_mid_x, bot_rail_y, STRETCHER_Z),
+        color=Color("peru"),
     )
-    if stage < 3:
+    if stage < 4:
         return assy
 
-    # ── Tabletop ─────────────────────────────────────────────────────────
+    # ── Tabletop (final structural element) ──────────────────────────────
     assy.add(
         make_tabletop(),
         name="tabletop",
         loc=loc(0, 0, LEG_HEIGHT + TABLE_THICKNESS / 2),
         color=Color("wheat"),
     )
-    if stage < 4:
-        return assy
-
-    # ── Slat mounting rails ───────────────────────────────────────────────
-    rail_y = ext_front_leg_y + LEG_DEPTH / 2 - STRETCHER_WIDTH / 2
-    front_slat_x_left = ext_left_leg_x + LEG_WIDTH / 2
-    front_slat_x_right = right_x - LEG_WIDTH / 2
-    front_rail_span = front_slat_x_right - front_slat_x_left
-    front_rail_mid_x = (front_slat_x_left + front_slat_x_right) / 2
-    assy.add(
-        box(front_rail_span, STRETCHER_WIDTH, STRETCHER_HEIGHT),
-        name="front_rail_bot",
-        loc=loc(front_rail_mid_x, rail_y, STRETCHER_Z),
-        color=Color("peru"),
-    )
-    assy.add(
-        box(front_rail_span, STRETCHER_WIDTH, APRON_HEIGHT),
-        name="front_rail_top",
-        loc=loc(front_rail_mid_x, rail_y, APRON_Z),
-        color=Color("peru"),
-    )
-    right_rail_x = right_x - LEG_WIDTH / 2 + STRETCHER_WIDTH / 2
-    side_y_front = ext_front_leg_y + LEG_DEPTH / 2
-    side_y_back = wall_back_y - LEG_DEPTH / 2
-    right_rail_span = side_y_back - side_y_front
-    right_rail_cy = (side_y_front + side_y_back) / 2
-    assy.add(
-        box(STRETCHER_WIDTH, right_rail_span, APRON_HEIGHT),
-        name="right_rail_top",
-        loc=loc(right_rail_x, right_rail_cy, APRON_Z),
-        color=Color("peru"),
-    )
     if stage < 5:
         return assy
 
     # ── Slats ─────────────────────────────────────────────────────────────
     # Slats: 2cm above floor → 1cm below tabletop underside (screw to mounting rails)
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 940 mm
+    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
     slat_z_ctr = SLAT_BOTTOM_Z + slat_height / 2  # noqa: F841
 
     side_slat_x = ext_left_leg_x - LEG_WIDTH / 2 + SLAT_WALL_INSET + SLAT_DEPTH / 2
@@ -603,21 +703,20 @@ def make_workbench(include_props: bool = True):
             color=Color("saddlebrown"),
         )
 
-    # ── Wall beam (replaces back_left and back_right legs) ────────────────
+    # ── Front apron over segment A (shallow, clears the tool cart) ────────
     assy.add(
-        make_wall_beam(),
-        name="wall_beam",
-        loc=loc(0, wall_back_y, APRON_Z),
-        color=Color(0.4, 0.4, 0.4),
+        box(front_apron_span_x, APRON_THICKNESS, FRONT_APRON_HEIGHT),
+        name="apron_front",
+        loc=loc(front_apron_mid_x, front_y, FRONT_APRON_Z),
+        color=Color("saddlebrown"),
     )
 
     if include_props:
         # ── HBM tool cart — stored in segment A (left section under bench) ────
         # Segment A inner X span: left_x+LEG_WIDTH/2  →  ext_left_leg_x-LEG_WIDTH/2
-        #   = -1225 mm  →  +620 mm  (1845 mm wide)
-        # Cart body 1465 mm centred at x = (-1225+620)/2 = -302.5 mm
-        # Cart pushed to back: Y centre = (wall_back_y - LEG_DEPTH/2) - 460/2
-        cart_x = (left_x + LEG_WIDTH / 2 + ext_left_leg_x - LEG_WIDTH / 2) / 2  # -302.5 mm
+        #   = -1220 mm  →  +600 mm  (1820 mm wide)
+        # Cart body 1465 mm (1610 incl. handle) centred at x = (-1220+600)/2 = -310 mm
+        cart_x = (left_x + LEG_WIDTH / 2 + ext_left_leg_x - LEG_WIDTH / 2) / 2  # -310 mm
         cart_y = -TABLE_WIDTH / 2 + 50 + 460 / 2  # front face 50mm inset = -120 mm
         assy.add(
             make_hbm_tool_cart(),
@@ -657,7 +756,7 @@ def make_workbench(include_props: bool = True):
     # Leg front face is at ext_front_y + STRETCHER_INSET; slat sits SLAT_WALL_INSET mm behind it
     slat_wall_y = ext_front_y + STRETCHER_INSET + SLAT_WALL_INSET + SLAT_DEPTH / 2
 
-    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 940 mm
+    slat_height = LEG_HEIGHT - SLAT_BOTTOM_Z - SLAT_TOP_CLEARANCE  # 965 mm
     slat_z_ctr = SLAT_BOTTOM_Z + slat_height / 2
 
     for i, x_offset in enumerate(slat_wall_positions(slat_wall_width)):
@@ -672,15 +771,17 @@ def make_workbench(include_props: bool = True):
     # Positioned just behind the slat wall back face, spanning the same X extent.
     # Mounting rails flush with the inner (back) face of the extension front legs.
     # Stretcher back face = leg back face → no clipping with slat wall.
-    rail_y = ext_front_leg_y + LEG_DEPTH / 2 - STRETCHER_WIDTH / 2
+    # 42 mm-thick rails, back flush with the leg backs, so the 27 mm slats butt
+    # their front face and sit recessed SLAT_WALL_INSET (11 mm) behind the leg face.
+    rail_y = ext_front_leg_y + LEG_DEPTH / 2 - SLAT_RAIL_THICKNESS / 2
     assy.add(
-        box(slat_wall_width, STRETCHER_WIDTH, STRETCHER_HEIGHT),
+        box(slat_wall_width, SLAT_RAIL_THICKNESS, STRETCHER_HEIGHT),
         name="twinset_front_rail_bottom",
         loc=loc(slat_wall_center_x, rail_y, STRETCHER_Z),
         color=Color("sienna"),
     )
     assy.add(
-        box(slat_wall_width, APRON_THICKNESS, APRON_HEIGHT),
+        box(slat_wall_width, SLAT_RAIL_THICKNESS, APRON_HEIGHT),
         name="twinset_front_rail_top",
         loc=loc(slat_wall_center_x, rail_y, APRON_Z),
         color=Color("saddlebrown"),
@@ -713,7 +814,7 @@ def make_workbench(include_props: bool = True):
 
     # ── Top stretcher — right side of twinset enclosure ──────────────────
     # Runs in Y, flush with inner (left) face of right leg, at apron height.
-    right_rail_x = right_x - LEG_WIDTH / 2 + STRETCHER_WIDTH / 2
+    right_rail_x = right_x  # centred on the right leg, like the left apron/stretcher
     right_rail_span = side_wall_y_back - side_wall_y_front
     right_rail_center_y = (side_wall_y_front + side_wall_y_back) / 2
     assy.add(
@@ -726,11 +827,65 @@ def make_workbench(include_props: bool = True):
     return assy
 
 
+# ── Design check: solid-vs-solid interference ────────────────────────────────
+
+
+def find_interferences(assy: cq.Assembly, min_volume: float = 1.0) -> list[tuple[str, str, float]]:
+    """Return (name_a, name_b, overlap_volume_mm3) for every pair of overlapping parts.
+
+    Parameters
+    ----------
+    assy : cq.Assembly
+        Flat assembly of box-like parts (nested sub-assemblies are skipped).
+    min_volume : float
+        Overlap volumes at or below this are treated as touching, not clashing.
+    """
+    import itertools
+
+    solids = {}
+    for child in assy.children:
+        if isinstance(child.obj, cq.Assembly):
+            continue
+        shape = child.obj.val() if hasattr(child.obj, "val") else child.obj
+        solids[child.name] = shape.moved(child.loc)
+
+    def bboxes_apart(a, b):
+        return (
+            a.xmax <= b.xmin + 0.01
+            or b.xmax <= a.xmin + 0.01
+            or a.ymax <= b.ymin + 0.01
+            or b.ymax <= a.ymin + 0.01
+            or a.zmax <= b.zmin + 0.01
+            or b.zmax <= a.zmin + 0.01
+        )
+
+    hits = []
+    for (na, sa), (nb, sb) in itertools.combinations(solids.items(), 2):
+        if bboxes_apart(sa.BoundingBox(), sb.BoundingBox()):
+            continue
+        volume = sa.intersect(sb).Volume()
+        if volume > min_volume:
+            hits.append((na, nb, volume))
+    return hits
+
+
 # ── Viewer support (CQ-editor / CQ-designer) ────────────────────────────────
 
 result = make_workbench()
 
 # ── CLI: export views when run directly ──────────────────────────────────────
+
+if __name__ == "__main__" and "--check" in sys.argv:
+    clashes = find_interferences(make_workbench(include_props=False))
+    for stage in range(6):
+        clashes += [
+            (f"stage{stage}:{a}", b, v)
+            for a, b, v in find_interferences(make_workbench_stage(stage))
+        ]
+    for a, b, v in clashes:
+        print(f"CLASH {a} x {b}: {v:.0f} mm3")
+    print(f"{len(clashes)} interference(s) found")
+    sys.exit(1 if clashes else 0)
 
 if __name__ == "__main__" and "--svg" in sys.argv:
     compound = result.toCompound()
