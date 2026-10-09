@@ -31,14 +31,6 @@ LEG_WIDTH = 80  # oak timber 80×80 mm (per order)
 LEG_DEPTH = 80
 LEG_HEIGHT = 995  # raised 25 mm from 970 to fit a front apron above the tool cart
 
-# The three wall legs are cosmetic: they hang from the wall-anchored back apron and
-# stop short of the floor, so the wall — not the legs — carries the back of the top.
-# One clear load path: an uneven floor can never push a wall leg into bearing and
-# twist the levelled back frame off its anchors.
-WALL_LEG_FLOOR_GAP = 15
-WALL_LEG_HEIGHT = LEG_HEIGHT - WALL_LEG_FLOOR_GAP
-WALL_LEG_Z = WALL_LEG_FLOOR_GAP + WALL_LEG_HEIGHT / 2
-
 STRETCHER_WIDTH = 52  # steamed beech 52×75 mm (per order; ripped from 52×150)
 STRETCHER_HEIGHT = 75
 STRETCHER_INSET = 50
@@ -76,8 +68,12 @@ FILLET_RADIUS = 100  # inside (concave) corner of the L
 CORNER_FILLET_RADIUS = 40  # exposed outer corners (front-left + the two extension corners)
 
 # The back is closed by a back apron (same section as the side aprons) flush with
-# the wall, pocket-screwed to the three back legs. This back frame is built first,
-# fixed to the wall and levelled — it is the datum the rest of the bench builds onto.
+# the wall, pocket-screwed to the three back legs. This back frame is built first and
+# levelled on its legs — it is the datum the rest of the bench builds onto.
+#
+# Load path: all six legs bear on the floor. The wall (18 mm OSB over 100 mm PIR —
+# no masonry, no reliable pull-out) only stops the frame racking: the back apron is
+# screwed to the OSB (into studs where found) after the bench is levelled on its legs.
 
 OUTPUT_DIR = Path(__file__).parent
 
@@ -308,8 +304,7 @@ def get_bom():
     """Return bill of materials as a list of dicts with keys:
     part, material, qty, width_mm, depth_mm, length_mm, note
     """
-    n_floor_legs = len(leg_positions)
-    n_wall_legs = len(wall_leg_positions)
+    total_legs = len(leg_positions) + len(wall_leg_positions)
 
     # Stretcher/apron lengths — compute from geometry (front leg ↔ wall, inner faces)
     main_left_span = wall_span_y - LEG_DEPTH
@@ -326,25 +321,13 @@ def get_bom():
     return [
         # Legs
         {
-            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm — floor",
+            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm",
             "material": "Oak timber",
-            "qty": n_floor_legs,
+            "qty": total_legs,
             "width_mm": LEG_WIDTH,
             "depth_mm": LEG_DEPTH,
             "length_mm": LEG_HEIGHT,
-            "note": "Structural floor legs (front-left + 2 extension)",
-        },
-        {
-            "part": f"Leg {LEG_WIDTH}×{LEG_DEPTH}mm — wall",
-            "material": "Oak timber",
-            "qty": n_wall_legs,
-            "width_mm": LEG_WIDTH,
-            "depth_mm": LEG_DEPTH,
-            "length_mm": WALL_LEG_HEIGHT,
-            "note": (
-                f"Cosmetic; hang from the wall-anchored back apron, {WALL_LEG_FLOOR_GAP}mm "
-                "clear of the floor — the wall carries the back of the top"
-            ),
+            "note": "All structural legs",
         },
         # Main left stretcher
         {
@@ -475,15 +458,15 @@ def get_bom():
             "note": "Leg-to-apron/stretcher joints (~4 per joint)",
         },
         {
-            "part": "Wall fixing (back frame to wall)",
-            "material": "Steel (hot-dip galv.)",
-            "qty": 5,
+            "part": "Wall screw 6×80mm (back apron to wall)",
+            "material": "Steel, countersunk + washer",
+            "qty": 6,
             "width_mm": None,
             "depth_mm": None,
-            "length_mm": 120,
+            "length_mm": 80,
             "note": (
-                "Structural: carries the back of the top (wall legs are off the floor). "
-                "Back frame anchored at ~600mm centres; level before fixing"
+                "Anti-rack only — legs carry the load. Into 18mm OSB at ~500mm centres, "
+                "into studs where found; fit after levelling on the legs"
             ),
         },
         {
@@ -519,9 +502,9 @@ def make_workbench_stage(stage: int) -> cq.Assembly:
     # the rest of the bench against, so no loose legs need balancing.
     for name, lx, ly in wall_leg_positions:
         assy.add(
-            box(LEG_WIDTH, LEG_DEPTH, WALL_LEG_HEIGHT),
+            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
             name=name,
-            loc=loc(lx, ly, WALL_LEG_Z),
+            loc=loc(lx, ly, LEG_HEIGHT / 2),
             color=Color("saddlebrown"),
         )
     for name, lx, ly, x, y, z in main_aprons:
@@ -698,16 +681,16 @@ def make_workbench(include_props: bool = True):
             color=Color("peru"),
         )
 
-    # ── Wall legs (back-left, back-right, ext-back-left — cosmetic, off the floor) ──
+    # ── Wall legs (back-left, back-right, ext-back-left — floor-to-ceiling) ──
     for label, x in [
         ("wall_back_left", left_x),
         ("wall_back_right", right_x),
         ("ext_back_left", ext_left_leg_x),
     ]:
         assy.add(
-            box(LEG_WIDTH, LEG_DEPTH, WALL_LEG_HEIGHT),
+            box(LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
             name=f"leg_{label}",
-            loc=loc(x, wall_back_y, WALL_LEG_Z),
+            loc=loc(x, wall_back_y, LEG_HEIGHT / 2),
             color=Color("peru"),
         )
 
