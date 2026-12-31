@@ -46,17 +46,34 @@ except Exception:
     _MPL_AVAILABLE = False
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import itertools
+
 from workbench.workbench_v2 import (
     APRON_HEIGHT,
     APRON_THICKNESS,
+    CORNER_FILLET_RADIUS,
     EXT_DEPTH,
     EXT_LENGTH,
     FILLET_RADIUS,
+    FRONT_APRON_HEIGHT,
+    FRONT_APRON_SCREW_LENGTH,
+    FRONT_APRON_THICKNESS,
+    HOUSING_DEPTH,
     LEG_DEPTH,
     LEG_HEIGHT,
     LEG_WIDTH,
-    MORTISE_DEPTH,
+    POCKET_SCREW_LENGTH,
+    SHORT_SLAT_HEIGHT,
+    SLAT_BOTTOM_Z,
     SLAT_DEPTH,
+    SLAT_GAP,
+    SLAT_HEIGHT,
+    SLAT_RAIL_HEIGHT,
+    SLAT_RAIL_THICKNESS,
+    SLAT_SCREW_DIAMETER,
+    SLAT_SCREW_LENGTH,
+    SLAT_TOP_CLEARANCE,
+    SLAT_WALL_INSET,
     SLAT_WIDTH,
     STRETCHER_HEIGHT,
     STRETCHER_WIDTH,
@@ -64,11 +81,12 @@ from workbench.workbench_v2 import (
     TABLE_LENGTH,
     TABLE_THICKNESS,
     TABLE_WIDTH,
-    TENON_HEIGHT,
-    TENON_LENGTH,
-    TENON_THICKNESS,
+    back_apron_y,
+    ext_front_leg_y,
     ext_front_y,
     ext_left_leg_x,
+    front_apron_clearance,
+    front_apron_y,
     get_bom,
     left_x,
     leg_inset_y,
@@ -76,6 +94,9 @@ from workbench.workbench_v2 import (
     make_workbench,
     make_workbench_stage,
     right_x,
+    side_slat_height,
+    side_slat_ys,
+    wall_back_y,
 )
 
 OUTPUT_DIR = Path(__file__).parent
@@ -275,11 +296,18 @@ def page_title(c, page_num, total_pages, iso_rl):
         ("Height", f"{LEG_HEIGHT + TABLE_THICKNESS} mm"),
         ("Primary material", "Solid timber, European standard sizes"),
         ("Leg section", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
-        ("Stretchers / Aprons", f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm steamed beech"),
-        ("Wall beam", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak (wall-anchored)"),
-        ("Slat panels", "20 × 15 mm, 10 mm gaps"),
+        (
+            "Stretchers / Aprons",
+            f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm oak beam, same as legs",
+        ),
+        ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm oak board, un-ripped"),
+        ("Back", "3 legs + apron, levelled on legs; screwed to wall (anti-rack)"),
+        ("Slat panels", f"{SLAT_WIDTH} × {SLAT_DEPTH} mm oak, even ~{SLAT_GAP:.0f} mm gaps"),
         ("Twinset storage", "6× D12 twinsets (3 cols × 2 rows)"),
-        ("Sheets included", f"{total_pages} (title, BOM, elevations, plan, manual, details)"),
+        (
+            "Sheets included",
+            f"{total_pages} (title, BOM, elevations, plan, manual, details, sections)",
+        ),
     ]
     for label, val in specs:
         c.setFont("Helvetica-Bold", 8)
@@ -568,85 +596,128 @@ def page_plan_iso(c, page_num, total_pages, top_rl, iso_rl, top_svg):
 IKEA_STEPS = [
     {
         "stage": 0,
-        "title": "Step 1 — Install All Legs",
+        "title": "Step 1 — Build & Mount the Wall-Side Back Frame",
         "icon": "1",
         "bullets": [
-            f"Cut all legs to {LEG_HEIGHT} mm from {LEG_WIDTH}×{LEG_DEPTH} mm oak timber.",
-            "Mark leg positions on the floor using the plan drawing.",
-            "Three wall legs will be bolted directly to the wall — set aside.",
-            "Stand all floor legs upright. Check plumb with a spirit level.",
+            f"All frame members are the same {LEG_WIDTH}×{LEG_DEPTH} mm oak beam as the "
+            f"legs — cut the 6 legs ({LEG_HEIGHT} mm) and the beam pieces to the BOM "
+            f"lengths, then rout the {HOUSING_DEPTH} mm housings in the legs (see the "
+            "joinery sheet) before any assembly. Lay out the 3 back legs and the two back "
+            "aprons (seg A, seg B).",
+            "Lay the 3 back legs out and pocket-screw the two back aprons between them: "
+            "seg A between the left and middle leg, seg B between the middle and right "
+            f"leg — each sits {HOUSING_DEPTH} mm in a housing in the middle leg and butts "
+            "its corner leg; back faces flush with the wall side, top edges flush with "
+            "the leg tops.",
+            "Stand this back frame against the wall on its three legs. Level it with a "
+            "spirit level, shimming or scribing a low leg — the legs carry the bench, "
+            "so the levelled legs are the datum for everything that follows.",
+            "Screw the back apron to the wall (6×80 mm screws at ~500 mm centres into "
+            "the 18 mm OSB, into studs wherever you find one). The wall is 18 mm OSB over "
+            "100 mm PIR, so these screws only stop the frame racking — they never carry "
+            "weight. It now stands level and stable — no loose legs to balance.",
         ],
-        "parts": [f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  6 total"],
+        "parts": [
+            f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (back)",
+            f"Back apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  2 (seg A, seg B)",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  8",
+            "Wall screw 6×80 mm  ×  6 (anti-rack)",
+        ],
     },
     {
         "stage": 1,
-        "title": "Step 2 — Fit Bottom Stretchers",
+        "title": "Step 2 — Add Floor Legs & Side Members",
         "icon": "2",
         "bullets": [
-            f"Cut stretchers from {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm "
-            "steamed beech (see BOM for lengths).",
-            "Cut mortises in legs: 18×60 mm, 32 mm deep, centred on face.",
-            "Cut tenons on stretcher ends: 18×60×30 mm, 16 mm shoulders.",
-            "Dry fit all joints before gluing.",
-            "Position stretchers at 150 mm from floor (centre).",
-            "Clamp in place and drill pocket-screw holes (Kreg jig or similar).",
-            "Drive 2× 50 mm pocket screws per joint end. Do not overtighten.",
+            "Stand the three floor legs (front-left and the two extension legs) "
+            "against the levelled back frame.",
+            "Tie EACH floor leg straight back to a wall leg at the top so none stands "
+            f"free: the left side apron, the ext-left top rail "
+            f"({SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} slat rail, full "
+            "board width, flush with the inner face of the leg column) and the right-side "
+            "top rail.",
+            f"The 80×80 beams sit {HOUSING_DEPTH} mm in their leg housings, the slat rail "
+            "butts the leg faces; all pocket-screwed. The levelled back sets the height; "
+            "check each leg is plumb as you screw it home.",
         ],
         "parts": [
-            f"Stretcher {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  2",
-            "Pocket screw 50 mm  ×  8",
+            f"Leg {LEG_WIDTH}×{LEG_DEPTH} mm  ×  3 (floor)",
+            f"Apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  1 (left)",
+            f"Ext-left top rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  1 (slat rail)",
+            f"Right top rail {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  1",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  12",
         ],
     },
     {
         "stage": 2,
-        "title": "Step 3 — Fit Top Aprons & Wall Beam",
+        "title": "Step 3 — Fit the Front Apron & Front Rail",
         "icon": "3",
         "bullets": [
-            f"Cut aprons from {APRON_THICKNESS}×{APRON_HEIGHT} mm "
-            "steamed beech — same lengths as stretchers.",
-            f"Fix aprons at {round(LEG_HEIGHT - APRON_HEIGHT / 2)} mm from floor (centre), "
-            "flush with leg inner faces.",
-            f"Mount wall beam ({LEG_WIDTH}×{LEG_DEPTH} mm oak) to wall "
-            "at apron height using M10×120 mm lag screws.",
-            "Space lag screws at 600 mm centres — use rawlplugs in masonry.",
-            "Bolt back apron to face of wall beam.",
+            f"Fit the front apron ({FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm, one "
+            "full-length oak slat) across segment A, top flush with "
+            "the leg tops and face flush with the leg fronts — shallow so the tool cart "
+            f"clears beneath it ({front_apron_clearance:.0f} mm gap).",
+            "Fit the front top rail along the extension front at apron height — it "
+            "ties the two extension front legs together and carries the front top edge.",
+            "The front apron butts the inner face of the front-left leg at one end and "
+            "the face of the ext-left top rail at the other (2 pocket screws each). It "
+            "passes through the ext-left leg column where there is no leg — the two side "
+            "slats under it are cut short later (step 6). The rail butts the legs.",
+            "Also screw the apron up into the top every ~300 mm (5×60 mm) once the top "
+            "is on: it runs with the top's grain, so no movement allowance is needed.",
+            "Check the top frame is square (equal diagonals).",
         ],
         "parts": [
-            f"Apron {APRON_THICKNESS}×{APRON_HEIGHT} mm  ×  2",
-            f"Wall beam {LEG_WIDTH}×{LEG_DEPTH} mm  ×  1",
-            "M10×120 lag screw  ×  6",
+            f"Front apron {FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm  ×  1",
+            f"Front top rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  1 (slat rail)",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  4 (rail)  +  "
+            f"{FRONT_APRON_SCREW_LENGTH} mm  ×  4 (apron)",
         ],
     },
     {
         "stage": 3,
-        "title": "Step 4 — Lay the Tabletop",
+        "title": "Step 4 — Add the Bottom Stretchers",
         "icon": "4",
         "bullets": [
-            f"Cut tabletop to {TABLE_LENGTH} × {TABLE_WIDTH} mm "
-            f"from {TABLE_THICKNESS} mm steamed beech (edge-glued).",
-            "Lower onto frame. Check overhang is equal on all sides.",
-            "Fix from below through apron top edge using pocket screws or figure-8 clips.",
-            "Allow for wood movement — do not fully glue to frame.",
+            f"Cut the left stretcher ({STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm) and the "
+            f"two bottom slat-rails ({SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm: front "
+            "and ext-left side) — see BOM. Square the ends.",
+            "Drill 2 pocket holes per end (Kreg-style jig) — the stretcher ends sit in "
+            "the leg housings, the rails butt flat against the leg faces.",
+            "Fit the left stretcher with its bottom edge "
+            f"{round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from the floor, and the two bottom "
+            f"rails with theirs at {SLAT_BOTTOM_Z} mm (the slat line): the "
+            "ext-left bottom rail (flush with the inner face of the leg column) and the "
+            "front bottom rail between the extension legs.",
+            f"Glue the joint, clamp, then 2× {POCKET_SCREW_LENGTH} mm pocket screws per end. "
+            "This locks the lower frame.",
         ],
         "parts": [
-            f"Tabletop {TABLE_LENGTH}×{TABLE_WIDTH}×{TABLE_THICKNESS} mm  ×  1",
-            "Pocket screw 50 mm  ×  16",
+            f"Stretcher {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  1 (left)",
+            f"Bottom rail {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm  ×  2 "
+            "(front, ext-left; slat rails)",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  12",
         ],
     },
     {
         "stage": 4,
-        "title": "Step 5 — Fit Slat Mounting Rails",
+        "title": "Step 5 — Lay the Tabletop (final structural step)",
         "icon": "5",
         "bullets": [
-            f"Cut front rails and right-side rail from {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm "
-            "steamed beech (see BOM).",
-            "Position rails flush with leg inner faces — check alignment carefully.",
-            "Slat wall sits 10 mm inside the leg outer face — rails go directly behind.",
-            "Fix rails with 2× pocket screws per leg joint.",
+            f"Cut the L-shaped tabletop ({TABLE_LENGTH} × {TABLE_WIDTH} mm plus the "
+            f"{EXT_LENGTH} × {EXT_DEPTH} mm extension) from {TABLE_THICKNESS} mm oak "
+            "(edge-glued) — see the tabletop part drawing.",
+            "With the frame complete and squared, lay the top — this is the last "
+            "structural element; nothing load-bearing goes on after it.",
+            "Two-person lift: the oak top weighs ≈ 85–90 kg. Check overhang is equal.",
+            "Fix from below through apron and rail top edges using figure-8 clips or "
+            "pocket screws.",
+            "Allow for wood movement — do not fully glue to frame.",
         ],
         "parts": [
-            f"Mounting rail {STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm  ×  3 (front ×2, right ×1)",
-            "Pocket screw 50 mm  ×  12",
+            f"Tabletop L-shape {TABLE_LENGTH}×{TABLE_WIDTH} + {EXT_LENGTH}×{EXT_DEPTH} mm, "
+            f"{TABLE_THICKNESS} mm  ×  1",
+            f"Pocket screw {POCKET_SCREW_LENGTH} mm  ×  16",
         ],
     },
     {
@@ -654,16 +725,22 @@ IKEA_STEPS = [
         "title": "Step 6 — Hang Slat Panels",
         "icon": "6",
         "bullets": [
-            "Cut slats to 940 mm from 20×15 mm timber. Start 20 mm above floor, "
-            "stop 10 mm below tabletop underside. Screw to mounting rails.",
-            "Space slats 10 mm apart — use a scrap spacer block for consistency.",
-            "Drive 2× 3.5×35 mm screws per slat end (top and bottom rail).",
+            f"Cut the {SLAT_WIDTH}×{SLAT_DEPTH} mm oak slats to {SLAT_HEIGHT} mm. "
+            "Start 20 mm above floor, stop 10 mm below the top underside. "
+            "Screw to mounting rails from behind.",
+            f"Left side: the two slats under the front apron are {SHORT_SLAT_HEIGHT} mm, "
+            "stopping 10 mm below the apron's bottom edge (see BOM).",
+            f"Even ~{SLAT_GAP:.0f} mm gaps, set out evenly across each wall — a scrap spacer "
+            f"helps.",
+            f"Drive 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm screws per rail from "
+            f"behind, through the "
+            "rail into each slat (pre-drill); easiest with the panel laid flat.",
             "Front panel: slats run vertically across X, spaced along X.",
             "Left side panel: slats run vertically across Y, spaced along Y.",
         ],
         "parts": [
-            "Slat 20×15 mm — see BOM for qty and length",
-            "Wood screw 3.5×35 mm — see BOM for qty",
+            f"Slat {SLAT_WIDTH}×{SLAT_DEPTH} mm — see BOM for qty and length",
+            f"Wood screw {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm — see BOM for qty",
         ],
     },
 ]
@@ -707,16 +784,18 @@ def page_ikea_step(c, page_num, total_pages, step, stage_rl):
         c.setFillColor(colors.black)
         words = bullet.split()
         line = ""
+        first = True
         for word in words:
             test = (line + " " + word).strip()
             if c.stringWidth(test, "Helvetica", 8) < col_w - 6 * mm:
                 line = test
             else:
-                c.drawString(tx + 3 * mm, ty, "• " + line if not line.startswith("•") else line)
+                c.drawString(tx + 3 * mm, ty, ("• " if first else "   ") + line)
+                first = False
                 ty -= 4.5 * mm
                 line = word
         if line:
-            c.drawString(tx + 3 * mm, ty, "• " + line)
+            c.drawString(tx + 3 * mm, ty, ("• " if first else "   ") + line)
             ty -= 4.5 * mm
         ty -= 1 * mm
 
@@ -747,19 +826,37 @@ def page_details(c, page_num, total_pages):
     dims = [
         ("Overall length", f"{TABLE_LENGTH} mm"),
         ("Overall width (main)", f"{TABLE_WIDTH} mm"),
-        ("Extension depth", "200 mm"),
-        ("Total depth", f"{TABLE_WIDTH + 200} mm"),
+        ("Extension depth", f"{EXT_DEPTH} mm"),
+        ("Total depth", f"{TABLE_WIDTH + EXT_DEPTH} mm"),
         ("Leg height", f"{LEG_HEIGHT} mm"),
         ("Tabletop thickness", f"{TABLE_THICKNESS} mm"),
         ("Overall height", f"{LEG_HEIGHT + TABLE_THICKNESS} mm"),
         ("Legs", f"{LEG_WIDTH} × {LEG_DEPTH} mm oak timber"),
-        ("Stretchers", f"{STRETCHER_WIDTH} × 75 mm (at {STRETCHER_Z} mm from floor)"),
         (
-            "Aprons",
-            f"{APRON_THICKNESS} × 75 mm (at {round(LEG_HEIGHT - APRON_HEIGHT / 2)} mm from floor)",
+            "Stretchers",
+            f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm oak (bottom edge "
+            f"{round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from floor)",
         ),
-        ("Wall beam", f"{LEG_WIDTH} × {LEG_DEPTH} mm, wall-anchored"),
-        ("Slats", "20 × 15 mm, 10 mm gaps"),
+        ("Aprons (side)", f"{APRON_THICKNESS} × {APRON_HEIGHT} mm oak (top flush with leg tops)"),
+        (
+            "Front apron (seg A)",
+            f"{FRONT_APRON_THICKNESS} × {FRONT_APRON_HEIGHT} mm oak slat (shallow, clears cart)",
+        ),
+        ("Tool cart clearance", f"{front_apron_clearance:.0f} mm under front apron"),
+        (
+            "Back aprons",
+            f"{APRON_THICKNESS} × {APRON_HEIGHT} mm oak, flush with wall, 2 pcs (seg A / seg B)",
+        ),
+        (
+            "Slat rails (front, ext-left)",
+            f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm board (un-ripped), "
+            "flush w/ inner leg face",
+        ),
+        (
+            "Slats",
+            f"{SLAT_WIDTH} × {SLAT_DEPTH} mm, even {SLAT_GAP:.1f} mm gaps, "
+            f"{SLAT_WALL_INSET} mm recessed (see section sheet)",
+        ),
     ]
 
     tx = MARGIN + 4 * mm
@@ -784,33 +881,40 @@ def page_details(c, page_num, total_pages):
         (
             "1. LEG TO APRON & STRETCHER",
             [
-                "2× pocket screws (50 mm) per joint.",
-                "Apron flush with leg inner face.",
+                f"Beam end sits {HOUSING_DEPTH} mm in a housing routed across the leg face.",
+                f"2× pocket screws ({POCKET_SCREW_LENGTH} mm) per joint keep it seated.",
+                "Members are 80×80 oak like the legs — faces flush both sides.",
                 "Pre-drill and countersink to avoid splitting.",
             ],
         ),
         (
-            "2. WALL BEAM TO WALL",
+            "2. BACK APRONS (flush with wall)",
             [
-                f"{LEG_WIDTH}×{LEG_DEPTH} mm oak wall beam at apron height "
-                f"({round(LEG_HEIGHT - APRON_HEIGHT / 2)} mm).",
-                "M10×120 mm lag screws at 600 mm spacing.",
-                "Use rawlplugs / expansion anchors for masonry.",
+                f"{APRON_THICKNESS}×{APRON_HEIGHT} mm oak, back face flush with the wall.",
+                f"Two pieces, one per bay: {HOUSING_DEPTH} mm housed in the middle leg, "
+                "butting the corner leg (the side beam is housed there).",
+                "Back frame is built first and levelled on its legs — the datum.",
+                "Then screwed to the wall (6×80 into 18 mm OSB) for racking only; "
+                "all six legs carry the load.",
             ],
         ),
         (
-            "3. SLAT WALL MOUNTING",
+            "3. TABLETOP (final structural element)",
             [
-                "Two horizontal rails per slat wall (bottom + top).",
-                "Slats fixed with 2× 3.5×35 mm screws per rail.",
-                "10 mm gap between slats; 10 mm float above floor.",
-            ],
-        ),
-        (
-            "4. TABLETOP",
-            [
-                "Screwed from below through apron top edge.",
+                "Frame must be complete and squared before the top is laid.",
+                "Screwed from below through apron and rail top edges.",
                 "Figure-8 clips or pocket screws for wood movement.",
+            ],
+        ),
+        (
+            "4. SLAT WALL MOUNTING (decorative cladding, last)",
+            [
+                f"Mounting rails (front + ext-left, {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} "
+                f"board, un-ripped) go in with the "
+                "frame (steps 2–4).",
+                f"Slats fixed from behind with 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm "
+                f"screws per rail.",
+                f"Even ~{SLAT_GAP:.0f} mm gaps; 20 mm float above floor.",
             ],
         ),
     ]
@@ -921,18 +1025,25 @@ def page_tabletop_drawing(c, page_num, total_pages, iso_rl):
     c.setFillColor(colors.HexColor("#f0e8d8"))
     c.setLineWidth(1.2)
 
+    r = CORNER_FILLET_RADIUS * scale  # outer corner radius (front-left + 2 ext corners)
     p = c.beginPath()
-    p.moveTo(*A)
-    p.lineTo(*B)
-    p.lineTo(*C_ext)  # right edge: full depth to bottom
-    p.lineTo(*E_)  # extension bottom: left to step
-    p.lineTo(D[0], D[1] - fillet_r)  # step: up to arc start (East tangent)
+    p.moveTo(*A)  # top-left (square — against wall)
+    p.lineTo(*B)  # top edge → top-right (square — against wall)
+    # right edge down, round the ext bottom-right corner (C_ext)
+    p.lineTo(C_ext[0], C_ext[1] + r)
+    p.arcTo(C_ext[0] - 2 * r, C_ext[1], C_ext[0], C_ext[1] + 2 * r, 0, -90)
+    # extension bottom edge left, round the ext bottom-left/step corner (E_)
+    p.lineTo(E_[0] + r, E_[1])
+    p.arcTo(E_[0], E_[1], E_[0] + 2 * r, E_[1] + 2 * r, 270, -90)
+    # step up to the inside-corner arc start (East tangent)
+    p.lineTo(D[0], D[1] - fillet_r)
     p.arcTo(
         arc_cx - fillet_r, arc_cy - fillet_r, arc_cx + fillet_r, arc_cy + fillet_r, 0, 90
     )  # CCW East(0°) → North(90°)
-    # now at North tangent: (D[0]-fillet_r, D[1]) = (arc_cx, oy+ext_d)
-    p.lineTo(*G)  # main body bottom, going left
-    p.lineTo(*A)  # left edge, going up
+    # main body bottom edge left, round the front-left corner (G)
+    p.lineTo(G[0] + r, G[1])
+    p.arcTo(G[0], G[1], G[0] + 2 * r, G[1] + 2 * r, 270, -90)
+    p.lineTo(*A)  # left edge up to top-left (square)
     p.close()
     c.drawPath(p, fill=1, stroke=1)
 
@@ -968,6 +1079,8 @@ def page_tabletop_drawing(c, page_num, total_pages, iso_rl):
     c.setFont("Helvetica", 7)
     c.setFillColor(colors.HexColor("#555555"))
     c.drawString(D[0] + 2 * mm, D[1] - fillet_r - 4 * mm, f"R {FILLET_RADIUS} mm")
+    # Outer-corner radius label — in the empty area below the main body
+    c.drawString(ox + 2 * mm, oy + ext_d / 2, f"outer corners R {CORNER_FILLET_RADIUS} mm (typ. 3)")
 
     # ── Plank division lines ──────────────────────────────────────────────
     # Main body: 4 planks × 200mm, measured from TOP of main body downward.
@@ -1011,7 +1124,7 @@ def page_tabletop_drawing(c, page_num, total_pages, iso_rl):
     note_x = ox + (draw_w - ext_l) / 2
     note_y = G[1] + main_d / 2
     c.drawCentredString(note_x, note_y + 4 * mm, f"Thickness: {TABLE_THICKNESS} mm")
-    c.drawCentredString(note_x, note_y, "Steamed beech 52 mm")
+    c.drawCentredString(note_x, note_y, f"Oak {TABLE_THICKNESS} mm")
     c.drawCentredString(note_x, note_y - 4 * mm, "Edge-glued · 4 boards")
     c.drawCentredString(note_x, note_y - 8 * mm, f"{N_PLANKS} × {PLANK_W_MM} × 2700 mm")
 
@@ -1092,13 +1205,15 @@ def _draw_iso_box(c, ox, oy, w, d, h, scale, label, dims_text):
 
 
 JOINERY_MAP = {
-    "Leg": "4× mortise 18×60mm, 32mm deep — per stretcher M&T joint",
-    "Wall beam": "6× Ø12mm clearance holes at 600mm centres (M10 lag screws)",
-    "Stretcher": "Both ends: tenon 18×60×30mm — glue + pocket screw",
-    "Apron": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
+    "Leg": f"{HOUSING_DEPTH}mm housings routed across the faces for the 80×80 beams; rails butt",
+    "Stretcher": f"Both ends {HOUSING_DEPTH}mm into a leg housing; 2× pocket screws + glue",
+    "Apron": "Both ends: 2× pocket screw holes; 80×80 aprons sit in leg housings",
     "Mounting rail": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
-    "Rail": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
-    "Slat": "Both ends: Ø3mm pilot hole, 2× 3.5×35mm screw per rail",
+    "Rail": f"Both ends {HOUSING_DEPTH}mm into a leg housing; 2× pocket screws",
+    "Slat": (
+        f"Ø3mm pilot holes; 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH}mm screw per rail, "
+        f"from behind"
+    ),
     "Tabletop": "Figure-8 clips or pocket screws from below; no glue to frame",
 }
 
@@ -1271,53 +1386,16 @@ def _draw_part_cell(c, bx, by, bw, bh, name, w_mm, d_mm, l_mm, qty, note=""):
 
     # ── Joinery geometry on views ────────────────────────────────────────────
     if "leg" in name.lower():
-        # Cross-section: draw two mortise rectangles (one on top face, one on left face)
-        mort_w = TENON_THICKNESS * end_scale
-        mort_h_vis = min(MORTISE_DEPTH * end_scale * 0.4, end_h_pt * 0.25)
-        # Top face mortise (centred horizontally)
-        mort_cx = end_x + end_w_pt / 2 - mort_w / 2
-        c.setFillColor(colors.HexColor("#3a1a00"))
-        c.setStrokeColor(colors.HexColor("#3a1a00"))
-        c.rect(mort_cx, end_y + end_h_pt - mort_h_vis, mort_w, mort_h_vis, fill=1, stroke=1)
-        # Left face mortise (centred vertically)
-        mort_cy = end_y + end_h_pt / 2 - mort_w / 2
-        c.rect(end_x, mort_cy, mort_h_vis, mort_w, fill=1, stroke=1)
-        # Front view: small label at stretcher height
         if l_mm > 0 and front_h_pt > 0:
             c.setFont("Helvetica", 5.5)
             c.setFillColor(colors.HexColor("#003366"))
-            c.drawString(front_x + 2 * mm, front_y + front_h_pt * 0.5, f"M&T @ {STRETCHER_Z}mm h.")
+            c.drawString(
+                front_x + 2 * mm,
+                front_y + front_h_pt * 0.5,
+                f"{HOUSING_DEPTH} mm housings for the beams",
+            )
 
-    elif "stretcher" in name.lower():
-        # Front face: draw tenon shoulder darkening at each end
-        tenon_h_pt = TENON_HEIGHT * scale
-        tenon_l_pt = min(TENON_LENGTH * scale, front_w_pt * 0.12)
-        shl_h_pt = (front_h_pt - tenon_h_pt) / 2
-        if shl_h_pt > 0 and tenon_l_pt > 0:
-            c.setFillColor(colors.HexColor("#C07830"))
-            c.setStrokeColor(colors.HexColor("#888444"))
-            c.setLineWidth(0.5)
-            # Left shoulder strips
-            c.rect(front_x, front_y, tenon_l_pt, shl_h_pt, fill=1, stroke=1)
-            c.rect(front_x, front_y + shl_h_pt + tenon_h_pt, tenon_l_pt, shl_h_pt, fill=1, stroke=1)
-            # Right shoulder strips
-            rx = front_x + front_w_pt - tenon_l_pt
-            c.rect(rx, front_y, tenon_l_pt, shl_h_pt, fill=1, stroke=1)
-            c.rect(rx, front_y + shl_h_pt + tenon_h_pt, tenon_l_pt, shl_h_pt, fill=1, stroke=1)
-        # Cross-section: dashed rectangle for tenon profile
-        if end_w_pt > 0 and end_h_pt > 0:
-            t_cx = end_x + (end_w_pt - TENON_THICKNESS * end_scale) / 2
-            t_cy = end_y + (end_h_pt - TENON_HEIGHT * end_scale) / 2
-            t_cw = TENON_THICKNESS * end_scale
-            t_ch = TENON_HEIGHT * end_scale
-            c.setStrokeColor(colors.HexColor("#003366"))
-            c.setFillColor(colors.HexColor("#A06020"))
-            c.setLineWidth(0.6)
-            c.setDash(3, 2)
-            c.rect(t_cx, t_cy, t_cw, t_ch, fill=0, stroke=1)
-            c.setDash()
-
-    elif "apron" in name.lower():
+    elif any(k in name.lower() for k in ("stretcher", "apron", "rail")):
         # Front face: angled lines at each end showing pocket screw holes
         c.setStrokeColor(colors.HexColor("#003366"))
         c.setLineWidth(0.7)
@@ -1330,18 +1408,6 @@ def _draw_part_cell(c, bx, by, bw, bh, name, w_mm, d_mm, l_mm, qty, note=""):
         ]:
             cy_h = front_y + front_h_pt * 0.5
             c.line(ex - 1.5 * mm, cy_h + 2 * mm, ex + 1.5 * mm, cy_h - 2 * mm)
-
-    elif "wall beam" in name.lower():
-        # Front face: 6 × marks for lag screw holes
-        c.setStrokeColor(colors.HexColor("#003366"))
-        c.setLineWidth(0.7)
-        n_screws = 6
-        for i in range(n_screws):
-            hx = front_x + (i + 0.5) * front_w_pt / n_screws
-            hy = front_y + front_h_pt / 2
-            sz = 1.5 * mm
-            c.line(hx - sz, hy - sz, hx + sz, hy + sz)
-            c.line(hx + sz, hy - sz, hx - sz, hy + sz)
 
     # ── Joinery callout ───────────────────────────────────────────────────
     joinery_text = None
@@ -1395,7 +1461,9 @@ def page_timber_parts(c, page_num, total_pages):
     for item in bom:
         if item["material"] in skip_mats:
             continue
-        if "Tafelblad" in item["part"]:
+        # Tabletop has its own dedicated part-drawing page; skip it here so its
+        # 2700×52 mm proportions don't render as a degenerate sliver cell.
+        if "Tabletop" in item["part"] or "Tafelblad" in item["part"]:
             continue
         if item.get("width_mm") is None:
             continue
@@ -1438,8 +1506,556 @@ def page_timber_parts(c, page_num, total_pages):
     c.showPage()
 
 
+C_SEC_OAK = "#D4A96A"
+C_SEC_SLAT = "#EBD3A3"
+C_SEC_BEECH = "#F1E0BC"
+C_SEC_BEYOND = "#F3EDE2"
+C_SEC_EDGE = "#4A3520"
+C_SEC_NOTE = "#1A1A6E"
+
+
+def _cut_rect(c, x, y, w, h, fill, hatch=True):
+    """Filled rectangle; a diagonal hatch (clipped to the outline) marks a cut face."""
+    c.saveState()
+    c.setFillColor(colors.HexColor(fill))
+    c.setStrokeColor(colors.HexColor(C_SEC_EDGE))
+    c.setLineWidth(0.6 if hatch else 0.4)
+    c.rect(x, y, w, h, stroke=1, fill=1)
+    if hatch:
+        p = c.beginPath()
+        p.rect(x, y, w, h)
+        c.clipPath(p, stroke=0, fill=0)
+        c.setLineWidth(0.25)
+        c.setStrokeColor(colors.HexColor("#8A5A3A"))
+        step = 2.2 * mm
+        for i in range(int((w + h) / step) + 2):
+            d = i * step
+            c.line(x + d - h, y, x + d, y + h)
+    c.restoreState()
+
+
+def _break_line(c, x1, y1, x2, y2, amp=1.2 * mm):
+    """Zigzag break symbol between two points (member continues beyond the drawing)."""
+    dx, dy = x2 - x1, y2 - y1
+    length = math.hypot(dx, dy) or 1
+    nx, ny = -dy / length * amp, dx / length * amp
+    pts = [(x1, y1)]
+    for i, t in enumerate((0.35, 0.5, 0.65)):
+        s = 1 if i == 1 else -1
+        pts.append((x1 + dx * t + nx * s, y1 + dy * t + ny * s))
+    pts.append((x2, y2))
+    c.saveState()
+    c.setStrokeColor(colors.white)
+    c.setLineWidth(2.0)
+    for (ax, ay), (bx, by) in itertools.pairwise(pts):
+        c.line(ax, ay, bx, by)
+    c.setStrokeColor(colors.HexColor(C_SEC_EDGE))
+    c.setLineWidth(0.5)
+    for (ax, ay), (bx, by) in itertools.pairwise(pts):
+        c.line(ax, ay, bx, by)
+    c.restoreState()
+
+
+def _note(c, x, y, text, size=6.5, bold=False, color=C_SEC_NOTE, align="left"):
+    c.setFillColor(colors.HexColor(color))
+    c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+    if align == "center":
+        c.drawCentredString(x, y, text)
+    elif align == "right":
+        c.drawRightString(x, y, text)
+    else:
+        c.drawString(x, y, text)
+    c.setFillColor(colors.black)
+
+
+def _leader(c, x1, y1, x2, y2):
+    c.saveState()
+    c.setStrokeColor(colors.HexColor(C_SEC_NOTE))
+    c.setLineWidth(0.3)
+    c.line(x1, y1, x2, y2)
+    c.circle(x1, y1, 0.5 * mm, stroke=1, fill=1)
+    c.restoreState()
+
+
+def _dashed_face_line(c, x1, y1, x2, y2):
+    c.saveState()
+    c.setStrokeColor(colors.HexColor("#B42318"))
+    c.setLineWidth(0.4)
+    c.setDash(2, 2)
+    c.line(x1, y1, x2, y2)
+    c.restoreState()
+
+
+def _panel_frame(c, x, y, w, h, label):
+    c.setLineWidth(0.3)
+    c.setStrokeColor(colors.HexColor("#aaaaaa"))
+    c.rect(x, y, w, h)
+    c.setFont("Helvetica-Bold", 8)
+    c.setFillColor(colors.black)
+    c.drawCentredString(x + w / 2, y + 3 * mm, label)
+
+
+def _section_corner_plan(c, px, py, pw, ph):
+    """Panel A: plan section through the ext front-left corner leg at slat-rail height, 1:2."""
+    s = 0.5 * mm
+    run = 180
+    gap = SLAT_GAP
+    pitch = SLAT_WIDTH + gap
+    inset = SLAT_WALL_INSET
+    rail_t = SLAT_RAIL_THICKNESS
+    ox = px + 28 * mm
+    oy = py + 34 * mm
+
+    def P(mx, my):  # noqa: N802
+        return ox + mx * s, oy + my * s
+
+    def R(mx, my, mw, mh, fill, hatch=True):  # noqa: N802
+        x, y = P(mx, my)
+        _cut_rect(c, x, y, mw * s, mh * s, fill, hatch)
+
+    R(0, 0, LEG_WIDTH, LEG_DEPTH, C_SEC_OAK)
+    R(LEG_WIDTH - rail_t, LEG_DEPTH, rail_t, run, C_SEC_OAK)
+    R(LEG_WIDTH, LEG_DEPTH - rail_t, run, rail_t, C_SEC_OAK)
+
+    y = LEG_DEPTH + gap
+    while y + SLAT_WIDTH <= LEG_DEPTH + run:
+        R(inset, y, SLAT_DEPTH, SLAT_WIDTH, C_SEC_SLAT)
+        y += pitch
+    x = LEG_WIDTH + gap
+    while x + SLAT_WIDTH <= LEG_WIDTH + run:
+        R(x, inset, SLAT_WIDTH, SLAT_DEPTH, C_SEC_SLAT)
+        x += pitch
+
+    _break_line(c, *P(LEG_WIDTH - rail_t, LEG_DEPTH + run), *P(LEG_WIDTH, LEG_DEPTH + run))
+    _break_line(c, *P(LEG_WIDTH + run, LEG_DEPTH - rail_t), *P(LEG_WIDTH + run, LEG_DEPTH))
+
+    _dashed_face_line(c, *P(0, LEG_DEPTH), *P(0, LEG_DEPTH + run + 10))
+    _dashed_face_line(c, *P(LEG_WIDTH, 0), *P(LEG_WIDTH + run + 10, 0))
+
+    draw_dimension_line(c, *P(0, 0), *P(inset, 0), f"{inset}", side="bottom", offset=6 * mm)
+    draw_dimension_line(
+        c, *P(inset, 0), *P(inset + SLAT_DEPTH, 0), f"{SLAT_DEPTH}", side="bottom", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(LEG_WIDTH - rail_t, 0), *P(LEG_WIDTH, 0), f"{rail_t}", side="bottom", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(0, 0), *P(LEG_WIDTH, 0), f"{LEG_WIDTH}", side="bottom", offset=15 * mm
+    )
+
+    draw_dimension_line(c, *P(0, 0), *P(0, inset), f"{inset}", side="left", offset=6 * mm)
+    draw_dimension_line(
+        c, *P(0, inset), *P(0, inset + SLAT_DEPTH), f"{SLAT_DEPTH}", side="left", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(0, LEG_DEPTH - rail_t), *P(0, LEG_DEPTH), f"{rail_t}", side="left", offset=6 * mm
+    )
+    draw_dimension_line(c, *P(0, 0), *P(0, LEG_DEPTH), f"{LEG_DEPTH}", side="left", offset=15 * mm)
+
+    y0 = LEG_DEPTH + gap
+    draw_dimension_line(
+        c, *P(inset, y0), *P(inset, y0 + SLAT_WIDTH), f"{SLAT_WIDTH}", side="left", offset=10 * mm
+    )
+    draw_dimension_line(
+        c,
+        *P(inset, y0 + SLAT_WIDTH),
+        *P(inset, y0 + pitch),
+        f"{gap:.1f}",
+        side="left",
+        offset=10 * mm,
+    )
+
+    lx, ly = P(LEG_WIDTH / 2, LEG_DEPTH / 2)
+    _note(c, lx, ly + 2, "LEG 80×80", bold=True, align="center", color=C_SEC_EDGE)
+    _note(c, lx, ly - 6, "ext front-left corner", align="center", color=C_SEC_EDGE)
+
+    rx, ry = P(LEG_WIDTH + 2, LEG_DEPTH + run * 0.62)
+    _leader(c, *P(LEG_WIDTH - rail_t / 2, LEG_DEPTH + run * 0.62), rx + 6 * mm, ry)
+    _note(
+        c,
+        rx + 7 * mm,
+        ry + 3,
+        f"SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} — side wall",
+        bold=True,
+    )
+    _note(c, rx + 7 * mm, ry - 5, "flush with the leg's inner face")
+
+    fx, fy = P(LEG_WIDTH + run * 0.55, LEG_DEPTH - rail_t / 2)
+    _leader(c, fx, fy, fx, fy + 18 * mm)
+    _note(
+        c,
+        fx,
+        fy + 19 * mm + 3,
+        f"SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} — front wall",
+        bold=True,
+        align="center",
+    )
+    _note(c, fx, fy + 19 * mm - 5, "flush with the leg's back face", align="center")
+
+    sx, sy = P(inset + SLAT_DEPTH / 2, LEG_DEPTH + gap * 2 + SLAT_WIDTH * 1.5)
+    _leader(c, sx, sy, sx - 22 * mm, sy + 26 * mm)
+    _note(
+        c,
+        sx - 22 * mm,
+        sy + 27 * mm + 3,
+        f"SLAT {SLAT_WIDTH}×{SLAT_DEPTH}",
+        bold=True,
+        align="center",
+    )
+    _note(c, sx - 22 * mm, sy + 27 * mm - 5, "butts the rail face", align="center")
+
+    ex, ey = P(0, LEG_DEPTH + run + 10)
+    _note(c, ex + 1 * mm, ey + 1.5 * mm + 7, "leg outer face", color="#B42318")
+    _note(c, ex + 1 * mm, ey + 1.5 * mm, f"slat face {inset} mm inside it", color="#B42318")
+    ex2, ey2 = P(LEG_WIDTH + run + 10, 0)
+    _note(c, ex2, ey2 - 1 * mm - 6, "leg front face", color="#B42318", align="right")
+    _note(
+        c, ex2, ey2 - 1 * mm - 13, f"slat face {inset} mm behind it", color="#B42318", align="right"
+    )
+
+    _panel_frame(
+        c, px, py, pw, ph, "A — PLAN SECTION, EXT FRONT-LEFT CORNER LEG (rail height) · 1:2"
+    )
+
+
+def _section_wall_vertical(c, px, py, pw, ph):
+    """Panel B: vertical section through the left side slat wall, 1:2.5, broken in the middle."""
+    s = 0.4 * mm
+    inset = SLAT_WALL_INSET
+    rail_t = SLAT_RAIL_THICKNESS
+    lo_top = 240
+    hi_bot = 830
+    shift = hi_bot - lo_top
+    top_z = LEG_HEIGHT + TABLE_THICKNESS
+    ox = px + 30 * mm
+    oy = py + 23 * mm
+
+    def Z(mz):  # noqa: N802
+        return oy + (mz if mz <= lo_top else mz - shift) * s
+
+    def X(mx):  # noqa: N802
+        return ox + mx * s
+
+    def VR(x0, x1, z0, z1, fill, hatch=True):  # noqa: N802
+        for a, b in ((max(z0, -30), min(z1, lo_top)), (max(z0, hi_bot), min(z1, top_z + 20))):
+            if b > a:
+                _cut_rect(c, X(x0), Z(a), (x1 - x0) * s, (b - a) * s, fill, hatch)
+
+    VR(0, LEG_WIDTH, 0, LEG_HEIGHT, C_SEC_BEYOND, hatch=False)
+    VR(LEG_WIDTH - rail_t, LEG_WIDTH, SLAT_BOTTOM_Z, SLAT_BOTTOM_Z + SLAT_RAIL_HEIGHT, C_SEC_OAK)
+    VR(LEG_WIDTH - rail_t, LEG_WIDTH, LEG_HEIGHT - SLAT_RAIL_HEIGHT, LEG_HEIGHT, C_SEC_OAK)
+    VR(inset, inset + SLAT_DEPTH, SLAT_BOTTOM_Z, SLAT_BOTTOM_Z + SLAT_HEIGHT, C_SEC_SLAT)
+    VR(-45, LEG_WIDTH + 45, LEG_HEIGHT, top_z, C_SEC_BEECH)
+
+    c.setStrokeColor(colors.black)
+    c.setLineWidth(0.8)
+    c.line(X(-50), Z(0), X(LEG_WIDTH + 50), Z(0))
+    _note(c, X(LEG_WIDTH + 50), Z(0) - 7, "floor", color="#333333", align="right")
+
+    bx0, bx1 = X(-50), X(LEG_WIDTH + 50)
+    _break_line(c, bx0, Z(lo_top), bx1, Z(lo_top), amp=1.5 * mm)
+    _break_line(c, bx0, Z(hi_bot) - 0.1, bx1, Z(hi_bot) - 0.1, amp=1.5 * mm)
+    _note(c, (bx0 + bx1) / 2, Z(lo_top) + 2.5 * mm, "— broken —", color="#777777", align="center")
+
+    _dashed_face_line(c, X(0), Z(0), X(0), Z(LEG_HEIGHT))
+
+    dx = X(LEG_WIDTH + 50)
+    draw_dimension_line(
+        c, dx, Z(0), dx, Z(SLAT_BOTTOM_Z), f"{SLAT_BOTTOM_Z}", side="right", offset=4 * mm
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z),
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_RAIL_HEIGHT),
+        f"{SLAT_RAIL_HEIGHT}",
+        side="right",
+        offset=4 * mm,
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(LEG_HEIGHT - SLAT_RAIL_HEIGHT),
+        dx,
+        Z(LEG_HEIGHT),
+        f"{SLAT_RAIL_HEIGHT}",
+        side="right",
+        offset=4 * mm,
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_HEIGHT),
+        dx,
+        Z(LEG_HEIGHT),
+        f"{SLAT_TOP_CLEARANCE}",
+        side="right",
+        offset=11 * mm,
+    )
+    draw_dimension_line(
+        c, dx, Z(LEG_HEIGHT), dx, Z(top_z), f"{TABLE_THICKNESS}", side="right", offset=4 * mm
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z),
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_HEIGHT),
+        f"slat {SLAT_HEIGHT} (broken)",
+        side="right",
+        offset=18 * mm,
+    )
+    draw_dimension_line(
+        c, dx, Z(0), dx, Z(LEG_HEIGHT), f"leg {LEG_HEIGHT} (broken)", side="right", offset=25 * mm
+    )
+
+    zb = Z(0)
+    draw_dimension_line(c, X(0), zb, X(inset), zb, f"{inset}", side="bottom", offset=5 * mm)
+    draw_dimension_line(
+        c, X(inset), zb, X(inset + SLAT_DEPTH), zb, f"{SLAT_DEPTH}", side="bottom", offset=5 * mm
+    )
+    draw_dimension_line(
+        c, X(LEG_WIDTH - rail_t), zb, X(LEG_WIDTH), zb, f"{rail_t}", side="bottom", offset=5 * mm
+    )
+    draw_dimension_line(
+        c, X(0), zb, X(LEG_WIDTH), zb, f"{LEG_WIDTH}", side="bottom", offset=12 * mm
+    )
+
+    _note(c, X(59), Z(215), "LEG", bold=True, align="center", color="#8a8a8a")
+    _note(c, X(59), Z(215) - 7, "(beyond,", align="center", color="#8a8a8a")
+    _note(c, X(59), Z(215) - 14, "not cut)", align="center", color="#8a8a8a")
+
+    tx = X(-48)
+    _note(c, X(-50) - 1 * mm, Z(top_z - 30), "TOP 52", bold=True, color=C_SEC_EDGE, align="right")
+    _leader(c, X(LEG_WIDTH - rail_t / 2), Z(LEG_HEIGHT - 60), tx, Z(LEG_HEIGHT - 60))
+    _note(c, tx, Z(LEG_HEIGHT - 60) + 2, "TOP RAIL", bold=True, align="right")
+    _note(c, tx, Z(LEG_HEIGHT - 60) - 6, f"{SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}", align="right")
+    _leader(c, X(LEG_WIDTH - rail_t / 2), Z(SLAT_BOTTOM_Z + 90), tx, Z(SLAT_BOTTOM_Z + 90))
+    _note(c, tx, Z(SLAT_BOTTOM_Z + 90) + 2, "BOTTOM RAIL", bold=True, align="right")
+    _note(
+        c, tx, Z(SLAT_BOTTOM_Z + 90) - 6, f"{SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}", align="right"
+    )
+    _leader(c, X(inset + SLAT_DEPTH / 2), Z(220), tx, Z(220))
+    _note(c, tx, Z(220) + 2, f"SLAT {SLAT_WIDTH}×{SLAT_DEPTH}", bold=True, align="right")
+    _note(c, tx, Z(220) - 6, f"{SLAT_BOTTOM_Z} mm off the floor", align="right")
+    _note(
+        c,
+        X(0) - 1.5 * mm,
+        Z(hi_bot + 30),
+        "leg outer face",
+        color="#B42318",
+        align="right",
+        size=5.5,
+    )
+
+    _panel_frame(c, px, py, pw, ph, "B — VERTICAL SECTION, LEFT SIDE SLAT WALL · 1:2.5 (broken)")
+
+
+def _section_column_plan(c, px, py, pw, ph):
+    """Panel C: plan at apron height through the ext-left leg column, 1:5, wall at the top."""
+    s = 0.2 * mm
+    cx = ext_left_leg_x
+    x_min, x_max = cx - 160, cx + 260
+    y_min, y_max = ext_front_leg_y - 70, wall_back_y + 70
+    ox = px + pw - (x_max - x_min) * s - 3 * mm
+    oy = py + 14 * mm
+
+    def P(mx, my):  # noqa: N802
+        return ox + (mx - x_min) * s, oy + (my - y_min) * s
+
+    def R(x0, x1, y0, y1, fill, hatch=True):  # noqa: N802
+        x0, x1 = max(x0, x_min), min(x1, x_max)
+        y0, y1 = max(y0, y_min), min(y1, y_max)
+        if x1 > x0 and y1 > y0:
+            X, Y = P(x0, y0)
+            _cut_rect(c, X, Y, (x1 - x0) * s, (y1 - y0) * s, fill, hatch)
+
+    half = LEG_WIDTH / 2
+    rail_t = SLAT_RAIL_THICKNESS
+    inset = SLAT_WALL_INSET
+    gap = SLAT_GAP
+    pitch = SLAT_WIDTH + gap
+
+    wall_face = wall_back_y + half
+    R(x_min, x_max, wall_face, y_max, "#E6E6E6")
+    _note(c, *P(x_min + 10, wall_face + 25), "WALL (OSB)", color="#555555", size=6)
+
+    R(x_min, cx - half, back_apron_y - half, back_apron_y + half, C_SEC_OAK)
+    R(cx + half, x_max, back_apron_y - half, back_apron_y + half, C_SEC_OAK)
+    R(
+        x_min,
+        cx + half - rail_t,
+        front_apron_y - FRONT_APRON_THICKNESS / 2,
+        front_apron_y + FRONT_APRON_THICKNESS / 2,
+        C_SEC_BEECH,
+    )
+    R(cx + half - rail_t, cx + half, ext_front_leg_y + half, wall_back_y - half, C_SEC_OAK)
+    R(cx + half, x_max, ext_front_leg_y + half - rail_t, ext_front_leg_y + half, C_SEC_OAK)
+    for y in side_slat_ys():
+        if side_slat_height(y) == SLAT_HEIGHT:
+            R(
+                cx - half + inset,
+                cx - half + inset + SLAT_DEPTH,
+                y - SLAT_WIDTH / 2,
+                y + SLAT_WIDTH / 2,
+                C_SEC_SLAT,
+            )
+    x = cx + half + gap
+    while x + SLAT_WIDTH <= x_max:
+        R(
+            x,
+            x + SLAT_WIDTH,
+            ext_front_leg_y - half + inset,
+            ext_front_leg_y - half + inset + SLAT_DEPTH,
+            C_SEC_SLAT,
+        )
+        x += pitch
+    R(cx - half, cx + half, ext_front_leg_y - half, ext_front_leg_y + half, C_SEC_OAK)
+    R(cx - half, cx + half, wall_back_y - half, wall_back_y + half, C_SEC_OAK)
+
+    for yy, h in ((back_apron_y, half), (front_apron_y, FRONT_APRON_THICKNESS / 2)):
+        _break_line(c, *P(x_min, yy - h), *P(x_min, yy + h))
+    _break_line(c, *P(x_max, back_apron_y - half), *P(x_max, back_apron_y + half))
+    _break_line(c, *P(x_max, ext_front_leg_y + half - rail_t), *P(x_max, ext_front_leg_y + half))
+
+    _dashed_face_line(c, *P(cx - half, ext_front_leg_y - half), *P(cx - half, wall_back_y + half))
+    _dashed_face_line(c, *P(cx - half, ext_front_leg_y - half), *P(x_max, ext_front_leg_y - half))
+
+    lx = P(x_min, 0)[0] - 2 * mm
+    bx = P(cx + 65, 0)[0]
+    _note(
+        c,
+        *P(cx, wall_back_y - 3),
+        "WALL LEG",
+        bold=True,
+        align="center",
+        size=5.5,
+        color=C_SEC_EDGE,
+    )
+    _note(
+        c,
+        *P(cx, ext_front_leg_y - 3),
+        "CORNER LEG",
+        bold=True,
+        align="center",
+        size=5.5,
+        color=C_SEC_EDGE,
+    )
+    _note(c, lx, P(0, back_apron_y)[1] - 2, "BACK APRON A 80×80 — no slats", align="right", size=6)
+    _note(c, bx, P(0, back_apron_y - half - 30)[1], "BACK APRON B 80×80 — no slats", size=6)
+    _note(
+        c,
+        lx,
+        P(0, front_apron_y)[1] - 2,
+        f"FRONT APRON {FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} (oak slat)",
+        align="right",
+        size=6,
+        bold=True,
+    )
+    _note(
+        c, lx, P(0, front_apron_y)[1] - 9, "flush with the main front legs,", align="right", size=6
+    )
+    _note(
+        c,
+        lx,
+        P(0, front_apron_y)[1] - 16,
+        "ends at the slat rail; 2 slats stop below it",
+        align="right",
+        size=6,
+    )
+    _note(
+        c,
+        lx,
+        P(0, -60)[1],
+        f"SIDE SLATS {SLAT_WIDTH}×{SLAT_DEPTH}",
+        align="right",
+        size=6,
+        bold=True,
+    )
+    _note(c, lx, P(0, -60)[1] - 7, f"{inset} mm inside the leg face", align="right", size=6)
+    _note(
+        c,
+        bx,
+        P(0, 0)[1],
+        f"SIDE SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}",
+        size=6,
+        bold=True,
+    )
+    _note(c, bx, P(0, 0)[1] - 7, "flush with the inner leg face", size=6)
+    _note(
+        c,
+        bx,
+        P(0, ext_front_leg_y + 80)[1],
+        f"FRONT SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}",
+        size=6,
+        bold=True,
+    )
+    _note(c, bx, P(0, ext_front_leg_y + 80)[1] - 7, "flush with the leg back", size=6)
+    yb = oy - 3 * mm
+    _note(c, bx, yb, f"FRONT SLATS {SLAT_WIDTH}×{SLAT_DEPTH}", size=6, bold=True)
+    _note(c, bx, yb - 7, f"{inset} mm behind the leg face", size=6)
+    _note(
+        c,
+        P(cx - half - 10, 0)[0],
+        yb,
+        "section A = this corner leg, enlarged",
+        align="right",
+        size=5.5,
+        color="#777777",
+    )
+
+    _panel_frame(c, px, py, pw, ph, "C — PLAN AT APRON HEIGHT (z 975), EXT-LEFT LEG COLUMN · 1:5")
+
+
+def page_slat_sections(c, page_num, total_pages):
+    """Section sheet: the slat rails, the slat recess, and the 80x80 members that carry no slats."""
+    content_y = MARGIN + TITLE_H + 4 * mm
+    content_h = PAGE_H - content_y - MARGIN
+
+    c.setFont("Helvetica-Bold", 11)
+    c.setFillColor(colors.black)
+    c.drawString(MARGIN, content_y + content_h + 2 * mm, "SECTION DETAILS — SLAT WALLS")
+
+    notes_h = 22 * mm
+    panel_y = content_y + notes_h
+    panel_h = content_h - notes_h - 2 * mm
+    gutter = 3 * mm
+    w_a = DRAW_W * 0.36
+    w_b = DRAW_W * 0.30
+    w_c = DRAW_W - w_a - w_b - 2 * gutter
+
+    _section_corner_plan(c, MARGIN, panel_y, w_a, panel_h)
+    _section_wall_vertical(c, MARGIN + w_a + gutter, panel_y, w_b, panel_h)
+    _section_column_plan(c, MARGIN + w_a + w_b + 2 * gutter, panel_y, w_c, panel_h)
+
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica", 7.5)
+    lines = [
+        f"• Slat rails are {SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm board (un-ripped), set "
+        f"flush with the "
+        f"inner face of the {LEG_WIDTH} × {LEG_DEPTH} legs. Recess = {LEG_DEPTH} − "
+        f"{SLAT_RAIL_THICKNESS} − "
+        f"{SLAT_DEPTH} = {SLAT_WALL_INSET} mm: the slat face sits {SLAT_WALL_INSET} mm inside "
+        f"the leg face on both walls.",
+        "• The 80 × 80 members (left side apron + stretcher, back aprons A/B, right side top "
+        "rail) carry no slats. "
+        "Slats stop at the leg faces and never touch an 80 × 80 member.",
+        f"• Slats {SLAT_WIDTH} × {SLAT_DEPTH} × {SLAT_HEIGHT} mm, {SLAT_GAP:.1f} mm gaps, "
+        f"bottom {SLAT_BOTTOM_Z} mm "
+        f"off the floor, top {SLAT_TOP_CLEARANCE} mm under the tabletop. The 2 side slats under "
+        f"the front apron are "
+        f"{SHORT_SLAT_HEIGHT} mm. Scales are true when printed at 100% on A3.",
+    ]
+    for i, line in enumerate(lines):
+        c.drawString(MARGIN + 2 * mm, content_y + notes_h - 6 * mm - i * 5.2 * mm, line)
+
+    draw_title_block(c, page_num, total_pages, "Section Details — Slat Walls")
+    c.showPage()
+
+
 def page_joinery_detail(c, page_num, total_pages):
-    """Detail page: 4-panel joinery overview (Tenon / Mortise / Pocket screw / Assembly)."""
+    """Detail page: pocket-screw joinery — the only joint used in the frame."""
     content_y = MARGIN + TITLE_H + 4 * mm
     content_h = PAGE_H - content_y - MARGIN
 
@@ -1448,404 +2064,50 @@ def page_joinery_detail(c, page_num, total_pages):
     c.drawString(
         MARGIN,
         content_y + content_h + 2 * mm,
-        "JOINERY DETAIL — M&T, POCKET SCREWS & ASSEMBLY POSITION",
+        "JOINERY DETAIL — HOUSED, POCKET-SCREWED FRAME JOINTS",
     )
 
-    SCALE = 1.7 * mm  # paper-pt per real-mm
-
-    # ── Derived sizes ────────────────────────────────────────────────────────
-    sw = STRETCHER_WIDTH * SCALE
-    sh = STRETCHER_HEIGHT * SCALE
-    tt = TENON_THICKNESS * SCALE
-    th = TENON_HEIGHT * SCALE
-    tl = TENON_LENGTH * SCALE
-    shl_w = (STRETCHER_WIDTH - TENON_THICKNESS) / 2 * SCALE
-    shl_h = (STRETCHER_HEIGHT - TENON_HEIGHT) / 2 * SCALE
-    lw = LEG_WIDTH * SCALE
-    lh = LEG_DEPTH * SCALE
-    mw = TENON_THICKNESS * SCALE
-    mh = TENON_HEIGHT * SCALE
-
     # ── Notes strip at bottom ────────────────────────────────────────────────
-    notes_h = 28 * mm
+    notes_h = 26 * mm
     notes_y = content_y + 2 * mm
     notes = [
-        "M&T joints: stretchers only — 2 joints per stretcher × 2 stretchers = 4 total",
-        "Pocket screws: aprons and mounting rails — 2× per end",
-        "Tabletop: figure-8 clips from below (wood movement allowance)",
-        "See BOM for hardware quantities",
+        f"The 80×80 beams sit in {HOUSING_DEPTH} mm housings routed across the leg faces "
+        "(beam lengths in the BOM include them); slat rails and front apron butt the legs. "
+        "At the two back corner legs only the side beam is housed; the back apron butts.",
+        f"2× {POCKET_SCREW_LENGTH} mm pocket screws per joint end (Kreg-style jig), "
+        "with wood glue in the joint.",
+        "Back frame (legs + 2 aprons) is levelled on its legs first, then screwed to "
+        "the OSB wall against racking.  "
+        "Tabletop: figure-8 clips from below (wood-movement allowance).",
+        "Dowels are an equivalent alternative if you prefer no visible pocket holes.",
+        "See BOM for hardware quantities.",
     ]
     c.setFont("Helvetica", 8)
     c.setFillColor(colors.HexColor("#333333"))
     for i, note in enumerate(notes):
-        c.drawString(MARGIN + 4 * mm, notes_y + (len(notes) - 1 - i) * 6 * mm, "\u2022 " + note)
+        c.drawString(MARGIN + 4 * mm, notes_y + (len(notes) - 1 - i) * 5 * mm, "• " + note)
 
-    # ── 2×2 panel grid ───────────────────────────────────────────────────────
-    panels_y = content_y + notes_h + 4 * mm
-    panels_h = content_h - notes_h - 4 * mm
-    panel_w = DRAW_W / 2
-    panel_h = panels_h / 2
-    PAD = 8 * mm
-    LABEL_H = 10 * mm  # reserved at bottom of each panel for title label
+    # ── Pocket-screw diagram (matplotlib render) ──────────────────────────────
+    diagram_y = content_y + notes_h + 4 * mm
+    diagram_h = content_h - notes_h - 4 * mm
+    joinery_png = OUTPUT_DIR / "joinery_stretcher_to_leg.png"
+    if joinery_png.exists():
+        from reportlab.lib.utils import ImageReader
 
-    def panel_rect(col, row):
-        """Return (px, py, pw, ph) for panel at grid col/row (0-indexed from top-left)."""
-        px = MARGIN + col * panel_w
-        py = panels_y + (1 - row) * panel_h
-        return px, py, panel_w, panel_h
+        img = ImageReader(str(joinery_png))
+        iw, ih = img.getSize()
+        scale = min(DRAW_W / iw, diagram_h / ih)
+        dw, dh = iw * scale, ih * scale
+        ox = MARGIN + (DRAW_W - dw) / 2
+        oy = diagram_y + (diagram_h - dh) / 2
+        c.drawImage(str(joinery_png), ox, oy, dw, dh)
+    else:
+        c.setFont("Helvetica", 9)
+        c.drawCentredString(
+            MARGIN + DRAW_W / 2, diagram_y + diagram_h / 2, "[joinery diagram unavailable]"
+        )
 
-    def draw_panel_border(px, py, pw, ph, label):
-        c.setLineWidth(0.5)
-        c.setStrokeColor(colors.HexColor("#aaaaaa"))
-        c.rect(px, py, pw, ph)
-        c.setFont("Helvetica-Bold", 8)
-        c.setFillColor(colors.HexColor("#222222"))
-        c.drawCentredString(px + pw / 2, py + 3 * mm, label)
-
-    # ══════════════════════════════════════════════════════════════════════════
-    # Panel TOP-LEFT: Tenon detail
-    # ══════════════════════════════════════════════════════════════════════════
-    px, py, pw, ph = panel_rect(0, 0)
-    draw_total_w = sw + tl
-    draw_total_h = sh
-    inner_h = ph - LABEL_H - PAD
-    inner_w = pw - 2 * PAD - 20 * mm  # 20mm left for dimension lines
-    # Scale to fit
-    sc_t = min(inner_w / draw_total_w, inner_h / draw_total_h)
-    sw_s = sw * sc_t
-    sh_s = sh * sc_t
-    tt_s = tt * sc_t
-    th_s = th * sc_t
-    tl_s = tl * sc_t
-    shl_w_s = shl_w * sc_t
-    shl_h_s = shl_h * sc_t
-
-    sx = px + PAD + 14 * mm + (inner_w - draw_total_w * sc_t) / 2
-    sy = py + LABEL_H + PAD + (inner_h - sh_s) / 2
-
-    # Stretcher body
-    c.setFillColor(colors.HexColor("#d4b896"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(1.2)
-    c.rect(sx, sy, sw_s, sh_s, fill=1, stroke=1)
-
-    # Tenon interior
-    tenon_x = sx + shl_w_s
-    tenon_y = sy + shl_h_s
-    c.setFillColor(colors.HexColor("#b8925a"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(0.8)
-    c.rect(tenon_x, tenon_y, tt_s, th_s, fill=1, stroke=1)
-
-    # Tenon extension
-    c.setFillColor(colors.HexColor("#c8a070"))
-    c.setStrokeColor(colors.HexColor("#555555"))
-    c.setLineWidth(0.8)
-    c.rect(sx + sw_s, tenon_y, tl_s, th_s, fill=1, stroke=1)
-
-    # Shoulder lines (dashed)
-    c.setStrokeColor(colors.HexColor("#666666"))
-    c.setLineWidth(0.5)
-    c.setDash(4, 3)
-    c.line(sx, tenon_y, sx + sw_s, tenon_y)
-    c.line(sx, tenon_y + th_s, sx + sw_s, tenon_y + th_s)
-    c.line(tenon_x, sy, tenon_x, sy + sh_s)
-    c.line(tenon_x + tt_s, sy, tenon_x + tt_s, sy + sh_s)
-    c.setDash()
-
-    # Dimension lines
-    draw_dimension_line(
-        c, sx, sy, sx + sw_s, sy, f"{STRETCHER_WIDTH} mm", side="bottom", offset=8 * mm
-    )
-    draw_dimension_line(
-        c,
-        sx,
-        sy,
-        tenon_x,
-        sy,
-        f"{int((STRETCHER_WIDTH - TENON_THICKNESS) // 2)} mm",
-        side="bottom",
-        offset=16 * mm,
-    )
-    draw_dimension_line(
-        c,
-        tenon_x,
-        sy + sh_s,
-        tenon_x + tt_s,
-        sy + sh_s,
-        f"{TENON_THICKNESS} mm",
-        side="top",
-        offset=6 * mm,
-    )
-    draw_dimension_line(
-        c, sx, sy, sx, sy + sh_s, f"{STRETCHER_HEIGHT} mm", side="left", offset=10 * mm
-    )
-    draw_dimension_line(
-        c,
-        sx + sw_s + tl_s,
-        tenon_y,
-        sx + sw_s + tl_s,
-        tenon_y + th_s,
-        f"{TENON_HEIGHT} mm",
-        side="right",
-        offset=8 * mm,
-    )
-    draw_dimension_line(
-        c,
-        sx + sw_s,
-        tenon_y + th_s,
-        sx + sw_s + tl_s,
-        tenon_y + th_s,
-        f"{TENON_LENGTH} mm",
-        side="top",
-        offset=6 * mm,
-    )
-
-    draw_panel_border(px, py, pw, ph, "TENON (side view of end face, Y-Z plane)")
-
-    # ══════════════════════════════════════════════════════════════════════════
-    # Panel TOP-RIGHT: Mortise detail
-    # ══════════════════════════════════════════════════════════════════════════
-    px, py, pw, ph = panel_rect(1, 0)
-    inner_h = ph - LABEL_H - PAD
-    inner_w = pw - 2 * PAD - 20 * mm
-    sc_m = min(inner_w / lw, inner_h / lh)
-    lw_s = lw * sc_m
-    lh_s = lh * sc_m
-    mw_s = mw * sc_m
-    mh_s = mh * sc_m
-
-    leg_x = px + PAD + 14 * mm + (inner_w - lw_s) / 2
-    leg_y = py + LABEL_H + PAD + (inner_h - lh_s) / 2 + 4 * mm
-
-    # Leg face
-    c.setFillColor(colors.HexColor("#d4b896"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(1.2)
-    c.rect(leg_x, leg_y, lw_s, lh_s, fill=1, stroke=1)
-
-    # Mortise (centred on face)
-    m_x = leg_x + (lw_s - mw_s) / 2
-    m_y = leg_y + (lh_s - mh_s) / 2
-
-    c.setFillColor(colors.HexColor("#4a2a0a"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(0.8)
-    c.rect(m_x, m_y, mw_s, mh_s, fill=1, stroke=1)
-
-    # Centre lines (dashed)
-    c.setStrokeColor(colors.HexColor("#888888"))
-    c.setLineWidth(0.4)
-    c.setDash(3, 3)
-    c.line(leg_x, leg_y + lh_s / 2, leg_x + lw_s, leg_y + lh_s / 2)
-    c.line(leg_x + lw_s / 2, leg_y, leg_x + lw_s / 2, leg_y + lh_s)
-    c.setDash()
-
-    # Dimension lines — leg width/depth and mortise size
-    draw_dimension_line(
-        c, leg_x, leg_y, leg_x + lw_s, leg_y, f"{LEG_WIDTH} mm", side="bottom", offset=8 * mm
-    )
-    draw_dimension_line(
-        c, leg_x, leg_y, leg_x, leg_y + lh_s, f"{LEG_DEPTH} mm", side="left", offset=8 * mm
-    )
-    draw_dimension_line(
-        c, m_x, leg_y, m_x + mw_s, leg_y, f"{TENON_THICKNESS} mm", side="bottom", offset=16 * mm
-    )
-    draw_dimension_line(
-        c,
-        leg_x + lw_s,
-        m_y,
-        leg_x + lw_s,
-        m_y + mh_s,
-        f"{TENON_HEIGHT} mm",
-        side="right",
-        offset=8 * mm,
-    )
-
-    # Extra: mortise centre height from floor
-    mort_ctr_y_pt = leg_y + lh_s / 2  # on the drawing, mortise is centred — label
-    c.setFont("Helvetica", 6.5)
-    c.setFillColor(colors.HexColor("#003366"))
-    c.drawString(
-        leg_x + lw_s + 2 * mm, mort_ctr_y_pt + 1 * mm, f"\u2190 ctr @ {STRETCHER_Z} mm from floor"
-    )
-
-    # Arrow/leader from text to centre line
-    c.setStrokeColor(colors.HexColor("#003366"))
-    c.setLineWidth(0.4)
-    c.line(leg_x + lw_s, mort_ctr_y_pt, leg_x + lw_s + 2 * mm, mort_ctr_y_pt)
-
-    # Mortise depth callout
-    c.setFont("Helvetica", 7)
-    c.setFillColor(colors.HexColor("#222222"))
-    depth_note_x = m_x + mw_s + 3 * mm
-    depth_note_y = m_y + mh_s / 2 - 2 * mm
-    c.drawString(depth_note_x, depth_note_y, f"Depth: {MORTISE_DEPTH} mm")
-    c.setLineWidth(0.4)
-    c.setStrokeColor(colors.HexColor("#555555"))
-    c.line(m_x + mw_s, m_y + mh_s / 2, depth_note_x - 1 * mm, depth_note_y + 2 * mm)
-
-    # "Centred on face" annotation
-    c.setFont("Helvetica-Oblique", 6.5)
-    c.setFillColor(colors.HexColor("#444444"))
-    c.drawCentredString(leg_x + lw_s / 2, leg_y - 5 * mm, "Mortise centred on leg face")
-
-    draw_panel_border(px, py, pw, ph, "MORTISE (front view of leg face, X-Z plane)")
-
-    # ══════════════════════════════════════════════════════════════════════════
-    # Panel BOTTOM-LEFT: Pocket screw detail
-    # ══════════════════════════════════════════════════════════════════════════
-    px, py, pw, ph = panel_rect(0, 1)
-    PS_SCALE = 2.5 * mm  # 2.5 pt per mm
-    apr_w = APRON_THICKNESS * PS_SCALE  # apron end width (thickness)
-    apr_h = APRON_HEIGHT * PS_SCALE  # apron end height
-
-    inner_h = ph - LABEL_H - PAD
-    inner_w = pw - 2 * PAD
-
-    # Centre the rectangle in inner area
-    apr_x = px + PAD + (inner_w - apr_w) / 2
-    apr_y = py + LABEL_H + PAD + (inner_h - apr_h) / 2 + 5 * mm
-
-    # Apron end rectangle
-    c.setFillColor(colors.HexColor("#d4b896"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(1.2)
-    c.rect(apr_x, apr_y, apr_w, apr_h, fill=1, stroke=1)
-
-    # Two angled lines at ~50° from bottom indicating pocket screw holes
-    hole_len = apr_h * 0.55
-    for hx_off in [apr_w * 0.28, apr_w * 0.72]:
-        hx = apr_x + hx_off
-        hy_start = apr_y + apr_h * 0.12
-        # 50° from horizontal → slope = tan(50°) ≈ 1.19
-        import math as _math
-
-        dx = hole_len * _math.cos(_math.radians(50))
-        dy = hole_len * _math.sin(_math.radians(50))
-        c.setStrokeColor(colors.HexColor("#003366"))
-        c.setLineWidth(1.2)
-        c.line(hx, hy_start, hx + dx, hy_start + dy)
-        # Small circle at entry (hole mouth)
-        c.setFillColor(colors.HexColor("#003366"))
-        c.circle(hx, hy_start, 1.5 * mm, fill=1, stroke=0)
-
-    # Labels
-    c.setFont("Helvetica-Bold", 7)
-    c.setFillColor(colors.HexColor("#222222"))
-    c.drawCentredString(
-        apr_x + apr_w / 2,
-        apr_y + apr_h + 4 * mm,
-        "Apron end — 2\u00d7 pocket screws, 50\u00b0 (Kreg jig)",
-    )
-    c.setFont("Helvetica", 7)
-    c.setFillColor(colors.HexColor("#555555"))
-    c.drawCentredString(apr_x + apr_w / 2, apr_y - 5 * mm, "2\u00d7 50 mm pocket screws per end")
-
-    # Dimension: APRON_THICKNESS and APRON_HEIGHT
-    draw_dimension_line(
-        c, apr_x, apr_y, apr_x + apr_w, apr_y, f"{APRON_THICKNESS} mm", side="bottom", offset=8 * mm
-    )
-    draw_dimension_line(
-        c, apr_x, apr_y, apr_x, apr_y + apr_h, f"{APRON_HEIGHT} mm", side="left", offset=8 * mm
-    )
-
-    draw_panel_border(px, py, pw, ph, "POCKET SCREW DETAIL (apron end view)")
-
-    # ══════════════════════════════════════════════════════════════════════════
-    # Panel BOTTOM-RIGHT: Assembly position diagram
-    # ══════════════════════════════════════════════════════════════════════════
-    px, py, pw, ph = panel_rect(1, 1)
-    inner_h = ph - LABEL_H - PAD * 2
-    inner_w = pw - PAD * 2
-
-    # Schematic scale
-    LEG_SCH_W = 8 * mm
-    LEG_SCH_H = 30 * mm
-    STR_SCH_W = inner_w - 2 * LEG_SCH_W - 8 * mm
-    STR_SCH_H = 5 * mm
-    APR_SCH_H = 4 * mm
-    ROW_GAP = 14 * mm  # gap between M&T row and pocket screw row
-
-    total_sch_h = LEG_SCH_H * 2 + ROW_GAP
-    sch_base_x = px + PAD + (inner_w - (2 * LEG_SCH_W + STR_SCH_W)) / 2
-    sch_base_y = py + LABEL_H + PAD + (inner_h - total_sch_h) / 2
-
-    # ── Row 1 (top): M&T joint — legs + stretcher ────────────────────────────
-    r1_y = sch_base_y + LEG_SCH_H + ROW_GAP
-    leg_l_x = sch_base_x
-    leg_r_x = sch_base_x + LEG_SCH_W + STR_SCH_W
-    str_x = sch_base_x + LEG_SCH_W
-    str_y = r1_y + (LEG_SCH_H - STR_SCH_H) / 2
-
-    # Left leg
-    c.setFillColor(colors.HexColor("#d4b896"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(0.8)
-    c.rect(leg_l_x, r1_y, LEG_SCH_W, LEG_SCH_H, fill=1, stroke=1)
-    # Right leg
-    c.rect(leg_r_x, r1_y, LEG_SCH_W, LEG_SCH_H, fill=1, stroke=1)
-    # Stretcher
-    c.setFillColor(colors.HexColor("#c8a070"))
-    c.rect(str_x, str_y, STR_SCH_W, STR_SCH_H, fill=1, stroke=1)
-
-    # Callout circles at both joints
-    for jx in [leg_l_x + LEG_SCH_W, leg_r_x]:
-        jy = str_y + STR_SCH_H / 2
-        c.setFillColor(colors.white)
-        c.setStrokeColor(colors.HexColor("#003366"))
-        c.setLineWidth(0.6)
-        c.circle(jx, jy, 4 * mm, fill=1, stroke=1)
-        c.setFont("Helvetica-Bold", 4.5)
-        c.setFillColor(colors.HexColor("#003366"))
-        c.drawCentredString(jx, jy - 1 * mm, "M&T")
-
-    # Label row 1
-    c.setFont("Helvetica-Bold", 7)
-    c.setFillColor(colors.HexColor("#222222"))
-    c.drawCentredString(
-        sch_base_x + LEG_SCH_W + STR_SCH_W / 2,
-        r1_y + LEG_SCH_H + 3 * mm,
-        "Stretcher — Mortise & Tenon joint",
-    )
-
-    # ── Row 2 (below): Pocket screw — legs + apron ───────────────────────────
-    r2_y = sch_base_y
-    apr_str_y = r2_y + (LEG_SCH_H - APR_SCH_H) / 2
-
-    # Left leg
-    c.setFillColor(colors.HexColor("#d4b896"))
-    c.setStrokeColor(colors.HexColor("#333333"))
-    c.setLineWidth(0.8)
-    c.rect(leg_l_x, r2_y, LEG_SCH_W, LEG_SCH_H, fill=1, stroke=1)
-    # Right leg
-    c.rect(leg_r_x, r2_y, LEG_SCH_W, LEG_SCH_H, fill=1, stroke=1)
-    # Apron
-    c.setFillColor(colors.HexColor("#b8925a"))
-    c.rect(str_x, apr_str_y, STR_SCH_W, APR_SCH_H, fill=1, stroke=1)
-
-    # Angled pocket-screw lines at joints
-    for jx in [str_x, str_x + STR_SCH_W]:
-        jy = apr_str_y + APR_SCH_H / 2
-        c.setStrokeColor(colors.HexColor("#003366"))
-        c.setLineWidth(0.8)
-        sign = 1 if jx == str_x else -1
-        c.line(jx, jy, jx + sign * 3 * mm, jy + 3 * mm)
-        c.line(jx, jy, jx + sign * 3 * mm, jy - 1 * mm)
-        c.setFont("Helvetica-Bold", 4.5)
-        c.setFillColor(colors.HexColor("#003366"))
-        c.drawCentredString(jx + sign * 5.5 * mm, jy, "PS")
-
-    # Label row 2
-    c.setFont("Helvetica-Bold", 7)
-    c.setFillColor(colors.HexColor("#222222"))
-    c.drawCentredString(
-        sch_base_x + LEG_SCH_W + STR_SCH_W / 2, r2_y - 4 * mm, "Apron/Rail — Pocket screw"
-    )
-
-    draw_panel_border(px, py, pw, ph, "ASSEMBLY POSITION — JOINT TYPES")
-
-    draw_title_block(c, page_num, total_pages, "Joinery Detail — M&T, Pocket Screws & Assembly")
+    draw_title_block(c, page_num, total_pages, "Joinery Detail — Pocket-Screw Joints")
     c.showPage()
 
 
@@ -1984,7 +2246,7 @@ def render_joinery_diagram(output_path: Path) -> None:
 
     fig = plt.figure(figsize=(14, 9), facecolor=C_BG)
     fig.suptitle(
-        "Werkbank v2 — Verbinding dwarsverbinding aan poot  (Pocket-schroef)",
+        "Workbench v2 — Stretcher-to-leg joint  (Pocket screw)",
         fontsize=13,
         fontweight="bold",
         color=C_EDGE,
@@ -2000,7 +2262,7 @@ def render_joinery_diagram(output_path: Path) -> None:
         ax.axis("off")
 
     # ── Panel 1: Front elevation ─────────────────────────────────────────────
-    ax1.set_title("Aanzicht voor — Verbinding geassembleerd", fontsize=9, color=C_ANNOT, pad=8)
+    ax1.set_title("Front view — Joint assembled", fontsize=9, color=C_ANNOT, pad=8)
 
     LEG_W, LEG_SHOWN = 80, 280
     leg_x, leg_y = 30, 40
@@ -2017,7 +2279,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     for gy in range(leg_y + 20, leg_y + LEG_SHOWN, 25):
         ax1.plot([leg_x + 8, leg_x + LEG_W - 8], [gy, gy + 4], color=C_EDGE, lw=0.4, alpha=0.35)
 
-    _STR_D, STR_H, STR_L = 52, 75, 180
+    _STR_D, STR_H, STR_L = STRETCHER_WIDTH, STRETCHER_HEIGHT, 180
     str_x = leg_x + LEG_W
     str_y = leg_y + LEG_SHOWN - 170
     stretcher = mpatches.FancyBboxPatch(
@@ -2033,7 +2295,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     for gx in range(str_x + 15, str_x + STR_L, 20):
         ax1.plot([gx, gx + 5], [str_y + 10, str_y + STR_H - 10], color=C_EDGE, lw=0.4, alpha=0.35)
 
-    for sy_off in [18, 52]:
+    for sy_off in [round(STR_H * 0.25), round(STR_H * 0.7)]:
         sc = mpatches.Circle((str_x + 22, str_y + sy_off), 4, color=C_SCREW, zorder=6, linewidth=1)
         ax1.add_patch(sc)
         ax1.plot(
@@ -2048,12 +2310,18 @@ def render_joinery_diagram(output_path: Path) -> None:
 
     dim_arrow(ax1, leg_x, leg_y - 18, leg_x + LEG_W, leg_y - 18, "80 mm", offset=(0, -5))
     dim_arrow(
-        ax1, str_x + STR_L + 12, str_y, str_x + STR_L + 12, str_y + STR_H, "75 mm", offset=(4, 0)
+        ax1,
+        str_x + STR_L + 12,
+        str_y,
+        str_x + STR_L + 12,
+        str_y + STR_H,
+        f"{STR_H} mm",
+        offset=(4, 0),
     )
     ax1.text(
         str_x + STR_L / 2,
         str_y - 14,
-        "diepte 52 mm (zie doorsnede \u2192)",
+        f"depth {STRETCHER_WIDTH} mm (see section \u2192)",
         ha="center",
         fontsize=7,
         color=C_ANNOT,
@@ -2062,7 +2330,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax1.text(
         leg_x + LEG_W / 2,
         leg_y + LEG_SHOWN + 10,
-        "Poot\n80\u00d780 mm",
+        "Leg\n80\u00d780 mm",
         ha="center",
         fontsize=8,
         color=C_ANNOT,
@@ -2071,14 +2339,14 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax1.text(
         str_x + STR_L / 2,
         str_y + STR_H + 10,
-        "Dwarsverbinding\n52\u00d775 mm",
+        f"Stretcher\n{STRETCHER_WIDTH}\u00d7{STRETCHER_HEIGHT} mm",
         ha="center",
         fontsize=8,
         color=C_ANNOT,
         fontweight="bold",
     )
     ax1.annotate(
-        "2\u00d7 pocket-schroef\n50 mm (\u00d8 4 mm)",
+        f"2\u00d7 pocket screw\n{POCKET_SCREW_LENGTH} mm (\u00d8 4 mm)",
         xy=(str_x + 22, str_y + 35),
         xytext=(str_x + 80, str_y + 20),
         fontsize=7.5,
@@ -2089,7 +2357,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax1.set_ylim(10, 380)
 
     # ── Panel 2: Section view ────────────────────────────────────────────────
-    ax2.set_title("Doorsnede zijkant — Pocket-schroef detail", fontsize=9, color=C_ANNOT, pad=8)
+    ax2.set_title("Side section — Pocket-screw detail", fontsize=9, color=C_ANNOT, pad=8)
 
     lc_x, lc_y = 60, 130
     ax2.add_patch(
@@ -2110,24 +2378,26 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax2.add_patch(
         mpatches.FancyBboxPatch(
             (sc_x, sc_y),
-            52,
-            75,
+            STRETCHER_WIDTH,
+            STRETCHER_HEIGHT,
             boxstyle="square,pad=0",
             linewidth=1.2,
             edgecolor=C_EDGE,
             facecolor=C_WOOD,
         )
     )
-    for gx in range(sc_x + 6, sc_x + 52, 8):
-        ax2.plot([gx, gx + 3], [sc_y + 5, sc_y + 70], color=C_EDGE, lw=0.35, alpha=0.4)
+    for gx in range(sc_x + 6, sc_x + STRETCHER_WIDTH, 8):
+        ax2.plot(
+            [gx, gx + 3], [sc_y + 5, sc_y + STRETCHER_HEIGHT - 5], color=C_EDGE, lw=0.35, alpha=0.4
+        )
 
     import math as _math2
 
     ANGLE = 15
     rad = _math2.radians(ANGLE)
-    ph_entry_x = sc_x + 48
+    ph_entry_x = sc_x + STRETCHER_WIDTH - 4
     ph_entry_y = sc_y + 14
-    hole_len = 38
+    hole_len = STRETCHER_WIDTH - 18
     ph_exit_x = ph_entry_x - hole_len * _math2.cos(rad)
     ph_exit_y = ph_entry_y + hole_len * _math2.sin(rad)
 
@@ -2143,7 +2413,7 @@ def render_joinery_diagram(output_path: Path) -> None:
         pts, closed=True, facecolor=C_HOLE, edgecolor=C_EDGE, lw=0.8, zorder=4, alpha=0.7
     )
     ax2.add_patch(hole_poly)
-    draw_screw(ax2, ph_entry_x - 4, ph_entry_y + 2, 180 - ANGLE, length=36, head_r=4)
+    draw_screw(ax2, ph_entry_x - 4, ph_entry_y + 2, 180 - ANGLE, length=hole_len - 2, head_r=4)
 
     arc_r = 18
     arc = Arc(
@@ -2169,36 +2439,54 @@ def render_joinery_diagram(output_path: Path) -> None:
     ax2.text(
         lc_x + 40,
         lc_y + 210,
-        "Poot 80\u00d780 mm\n(zijaanzicht)",
+        "Leg 80\u00d780 mm\n(side view)",
         ha="center",
         fontsize=8,
         color=C_ANNOT,
         fontweight="bold",
     )
-    ax2.text(sc_x + 26, sc_y + 85, "Einde\ndwarsverb.", ha="center", fontsize=7.5, color=C_ANNOT)
+    ax2.text(
+        sc_x + STRETCHER_WIDTH / 2,
+        sc_y + STRETCHER_HEIGHT + 10,
+        "Stretcher\nend",
+        ha="center",
+        fontsize=7.5,
+        color=C_ANNOT,
+    )
     ax2.annotate(
-        "Pocket-gat\n(Kreg-jig, 15\u00b0)",
+        "Pocket hole\n(Kreg jig, 15\u00b0)",
         xy=((ph_entry_x + ph_exit_x) / 2 + 4, (ph_entry_y + ph_exit_y) / 2),
-        xytext=(sc_x + 75, sc_y + 55),
+        xytext=(sc_x + STRETCHER_WIDTH + 25, sc_y + 55),
         fontsize=7.5,
         color=C_ANNOT,
         arrowprops=dict(arrowstyle="->", color=C_ANNOT, lw=0.8),
     )
     ax2.annotate(
-        "Lijmvlak\n(houtlijm D3)",
-        xy=(sc_x, sc_y + 37),
+        "Glue face\n(D3 wood glue)",
+        xy=(sc_x, sc_y + STRETCHER_HEIGHT / 2),
         xytext=(sc_x - 55, sc_y + 75),
         fontsize=7.5,
         color="#2A6A2A",
         arrowprops=dict(arrowstyle="->", color="#2A6A2A", lw=0.8),
     )
-    ax2.plot([sc_x, sc_x], [sc_y, sc_y + 75], color="#2A6A2A", lw=2.5, alpha=0.4, zorder=3)
-    dim_arrow(ax2, sc_x + 55, sc_y, sc_x + 55, ph_entry_y, "14 mm", offset=(5, 0), fontsize=6.5)
-    ax2.set_xlim(10, 220)
+    ax2.plot(
+        [sc_x, sc_x], [sc_y, sc_y + STRETCHER_HEIGHT], color="#2A6A2A", lw=2.5, alpha=0.4, zorder=3
+    )
+    dim_arrow(
+        ax2,
+        sc_x + STRETCHER_WIDTH + 3,
+        sc_y,
+        sc_x + STRETCHER_WIDTH + 3,
+        ph_entry_y,
+        "14 mm",
+        offset=(5, 0),
+        fontsize=6.5,
+    )
+    ax2.set_xlim(10, 250)
     ax2.set_ylim(90, 370)
 
     # ── Panel 3: Isometric sketch ────────────────────────────────────────────
-    ax3.set_title("Isometrisch — Hoekverbinding", fontsize=9, color=C_ANNOT, pad=8)
+    ax3.set_title("Isometric — Corner joint", fontsize=9, color=C_ANNOT, pad=8)
 
     def iso(x, y, z, sx=0.5, sy=0.4):
         return x + z * sx, y + z * sy
@@ -2250,7 +2538,7 @@ def render_joinery_diagram(output_path: Path) -> None:
 
     leg_box(ax3, lo[0], lo[1], lw2, ld2, lh2)
 
-    sw2, sh2, sl2 = 52, 75, 180
+    sw2, sh2, sl2 = STRETCHER_WIDTH, STRETCHER_HEIGHT, 180
     sy_off2 = lh2 - sh2 - 20
     str_ox2 = lo[0] + lw2
     str_oy2 = lo[1] + sy_off2
@@ -2298,17 +2586,17 @@ def render_joinery_diagram(output_path: Path) -> None:
         )
     )
 
-    for s_z in [12, 42]:
+    for s_z in [round(sh2 * 0.16), round(sh2 * 0.56)]:
         sx_, sy_ = iso(str_ox2, str_oy2 + s_z + 12, 0)
         ax3.plot(sx_, sy_, "o", color=C_SCREW, markersize=5, zorder=7)
 
     lx, ly = iso(lo[0] + lw2 / 2, lo[1] + lh2 + 8, ld2 / 2)
-    ax3.text(lx, ly, "Poot 80\u00d780", ha="center", fontsize=7.5, color=C_ANNOT, fontweight="bold")
+    ax3.text(lx, ly, "Leg 80\u00d780", ha="center", fontsize=7.5, color=C_ANNOT, fontweight="bold")
     slx, sly = iso(str_ox2 + sl2 / 2, str_oy2 - 14, sw2 / 2)
     ax3.text(
         slx,
         sly,
-        "Dwarsverbinding 52\u00d775",
+        f"Stretcher {STRETCHER_WIDTH}\u00d7{STRETCHER_HEIGHT}",
         ha="center",
         fontsize=7.5,
         color=C_ANNOT,
@@ -2316,7 +2604,7 @@ def render_joinery_diagram(output_path: Path) -> None:
     )
     sc_iso = iso(str_ox2, str_oy2 + 24, 0)
     ax3.annotate(
-        "Pocket-schroeven\n2\u00d7 per verbinding",
+        "Pocket screws\n2\u00d7 per joint",
         xy=sc_iso,
         xytext=(sc_iso[0] - 55, sc_iso[1] - 30),
         fontsize=7,
@@ -2330,9 +2618,9 @@ def render_joinery_diagram(output_path: Path) -> None:
     fig.text(
         0.5,
         0.02,
-        "Verbindingsmethode: pocket-schroef (Kreg-jig of equivalent) "
-        "\u00b7 2 schroeven per verbindingspunt "
-        "\u00b7 lijmvlak aanbrengen v\u00f3\u00f3r aanschroeven \u00b7 schroeflengte 50 mm",
+        "Joint method: pocket screw (Kreg jig or equivalent) "
+        "\u00b7 2 screws per joint "
+        f"\u00b7 apply glue before screwing \u00b7 screw length {POCKET_SCREW_LENGTH} mm",
         ha="center",
         fontsize=7.5,
         color=C_DIM,
@@ -2445,8 +2733,8 @@ def main(force_render: bool = False):
     # Render each timber type
     timber_parts = [
         ("leg", LEG_WIDTH, LEG_DEPTH, LEG_HEIGHT),
-        ("stretcher_apron", STRETCHER_WIDTH, 75, 900),  # representative length
-        ("slat", SLAT_WIDTH, SLAT_DEPTH, 940),
+        ("stretcher_apron", STRETCHER_WIDTH, STRETCHER_HEIGHT, 900),  # representative length
+        ("slat", SLAT_WIDTH, SLAT_DEPTH, SLAT_HEIGHT),
     ]
     for name, w, d, l in timber_parts:
         part = make_box_part(w, d, l)
@@ -2456,8 +2744,8 @@ def main(force_render: bool = False):
         )
 
     total_pages = (
-        1 + 1 + 1 + 1 + len(IKEA_STEPS) + 1 + 3
-    )  # title + BOM + elev + plan + ikea*6 + details + tabletop + joinery + timber
+        1 + 1 + 1 + 1 + len(IKEA_STEPS) + 1 + 4
+    )  # title + BOM + elev + plan + ikea*5 + details + tabletop + joinery + timber + sections
 
     half_w = DRAW_W / 2 - 2 * mm
     content_y = MARGIN + TITLE_H + 4 * mm
@@ -2497,6 +2785,8 @@ def main(force_render: bool = False):
     page_joinery_detail(c, pn, total_pages)
     pn += 1
     page_timber_parts(c, pn, total_pages)
+    pn += 1
+    page_slat_sections(c, pn, total_pages)
     pn += 1
 
     c.save()
