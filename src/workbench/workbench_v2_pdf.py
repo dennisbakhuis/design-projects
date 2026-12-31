@@ -46,6 +46,8 @@ except Exception:
     _MPL_AVAILABLE = False
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import itertools
+
 from workbench.workbench_v2 import (
     APRON_HEIGHT,
     APRON_THICKNESS,
@@ -56,6 +58,7 @@ from workbench.workbench_v2 import (
     FRONT_APRON_HEIGHT,
     FRONT_APRON_SCREW_LENGTH,
     FRONT_APRON_THICKNESS,
+    HOUSING_DEPTH,
     LEG_DEPTH,
     LEG_HEIGHT,
     LEG_WIDTH,
@@ -63,9 +66,14 @@ from workbench.workbench_v2 import (
     SHORT_SLAT_HEIGHT,
     SLAT_BOTTOM_Z,
     SLAT_DEPTH,
+    SLAT_GAP,
     SLAT_HEIGHT,
     SLAT_RAIL_HEIGHT,
     SLAT_RAIL_THICKNESS,
+    SLAT_SCREW_DIAMETER,
+    SLAT_SCREW_LENGTH,
+    SLAT_TOP_CLEARANCE,
+    SLAT_WALL_INSET,
     SLAT_WIDTH,
     STRETCHER_HEIGHT,
     STRETCHER_WIDTH,
@@ -73,9 +81,12 @@ from workbench.workbench_v2 import (
     TABLE_LENGTH,
     TABLE_THICKNESS,
     TABLE_WIDTH,
+    back_apron_y,
+    ext_front_leg_y,
     ext_front_y,
     ext_left_leg_x,
     front_apron_clearance,
+    front_apron_y,
     get_bom,
     left_x,
     leg_inset_y,
@@ -83,6 +94,9 @@ from workbench.workbench_v2 import (
     make_workbench,
     make_workbench_stage,
     right_x,
+    side_slat_height,
+    side_slat_ys,
+    wall_back_y,
 )
 
 OUTPUT_DIR = Path(__file__).parent
@@ -286,11 +300,14 @@ def page_title(c, page_num, total_pages, iso_rl):
             "Stretchers / Aprons",
             f"{STRETCHER_WIDTH} × {STRETCHER_HEIGHT} mm oak beam, same as legs",
         ),
-        ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm beech board, un-ripped"),
+        ("Slat rails", f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm oak board, un-ripped"),
         ("Back", "3 legs + apron, levelled on legs; screwed to wall (anti-rack)"),
-        ("Slat panels", "30 × 27 mm, even ~11 mm gaps"),
+        ("Slat panels", f"{SLAT_WIDTH} × {SLAT_DEPTH} mm oak, even ~{SLAT_GAP:.0f} mm gaps"),
         ("Twinset storage", "6× D12 twinsets (3 cols × 2 rows)"),
-        ("Sheets included", f"{total_pages} (title, BOM, elevations, plan, manual, details)"),
+        (
+            "Sheets included",
+            f"{total_pages} (title, BOM, elevations, plan, manual, details, sections)",
+        ),
     ]
     for label, val in specs:
         c.setFont("Helvetica-Bold", 8)
@@ -583,12 +600,15 @@ IKEA_STEPS = [
         "icon": "1",
         "bullets": [
             f"All frame members are the same {LEG_WIDTH}×{LEG_DEPTH} mm oak beam as the "
-            f"legs — have the yard cut the 6 legs ({LEG_HEIGHT} mm) and the beam pieces "
-            "to the BOM lengths. Lay out the 3 back legs and the two back aprons (seg A, "
-            "seg B).",
+            f"legs — cut the 6 legs ({LEG_HEIGHT} mm) and the beam pieces to the BOM "
+            f"lengths, then rout the {HOUSING_DEPTH} mm housings in the legs (see the "
+            "joinery sheet) before any assembly. Lay out the 3 back legs and the two back "
+            "aprons (seg A, seg B).",
             "Lay the 3 back legs out and pocket-screw the two back aprons between them: "
             "seg A between the left and middle leg, seg B between the middle and right "
-            "leg — back faces flush with the wall side, top edges flush with the leg tops.",
+            f"leg — each sits {HOUSING_DEPTH} mm in a housing in the middle leg and butts "
+            "its corner leg; back faces flush with the wall side, top edges flush with "
+            "the leg tops.",
             "Stand this back frame against the wall on its three legs. Level it with a "
             "spirit level, shimming or scribing a low leg — the legs carry the bench, "
             "so the levelled legs are the datum for everything that follows.",
@@ -612,10 +632,12 @@ IKEA_STEPS = [
             "Stand the three floor legs (front-left and the two extension legs) "
             "against the levelled back frame.",
             "Tie EACH floor leg straight back to a wall leg at the top so none stands "
-            "free: the left side apron, the ext-left top rail (42×150 slat rail, full "
+            f"free: the left side apron, the ext-left top rail "
+            f"({SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} slat rail, full "
             "board width, flush with the inner face of the leg column) and the right-side "
             "top rail.",
-            "Pocket-screwed, butting the leg faces. The levelled back sets the height; "
+            f"The 80×80 beams sit {HOUSING_DEPTH} mm in their leg housings, the slat rail "
+            "butts the leg faces; all pocket-screwed. The levelled back sets the height; "
             "check each leg is plumb as you screw it home.",
         ],
         "parts": [
@@ -631,8 +653,8 @@ IKEA_STEPS = [
         "title": "Step 3 — Fit the Front Apron & Front Rail",
         "icon": "3",
         "bullets": [
-            f"Fit the front apron ({FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm, a "
-            "40 mm strip ripped from a 27 mm slat board) across segment A, top flush with "
+            f"Fit the front apron ({FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} mm, one "
+            "full-length oak slat) across segment A, top flush with "
             "the leg tops and face flush with the leg fronts — shallow so the tool cart "
             f"clears beneath it ({front_apron_clearance:.0f} mm gap).",
             "Fit the front top rail along the extension front at apron height — it "
@@ -660,14 +682,14 @@ IKEA_STEPS = [
             f"Cut the left stretcher ({STRETCHER_WIDTH}×{STRETCHER_HEIGHT} mm) and the "
             f"two bottom slat-rails ({SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} mm: front "
             "and ext-left side) — see BOM. Square the ends.",
-            "Drill 2 pocket holes per end (Kreg-style jig) — the part butts flat "
-            "against the leg face, no mortising.",
+            "Drill 2 pocket holes per end (Kreg-style jig) — the stretcher ends sit in "
+            "the leg housings, the rails butt flat against the leg faces.",
             "Fit the left stretcher with its bottom edge "
             f"{round(STRETCHER_Z - STRETCHER_HEIGHT / 2)} mm from the floor, and the two bottom "
             f"rails with theirs at {SLAT_BOTTOM_Z} mm (the slat line): the "
             "ext-left bottom rail (flush with the inner face of the leg column) and the "
             "front bottom rail between the extension legs.",
-            f"Glue the butt joint, clamp, then 2× {POCKET_SCREW_LENGTH} mm pocket screws per end. "
+            f"Glue the joint, clamp, then 2× {POCKET_SCREW_LENGTH} mm pocket screws per end. "
             "This locks the lower frame.",
         ],
         "parts": [
@@ -683,11 +705,11 @@ IKEA_STEPS = [
         "icon": "5",
         "bullets": [
             f"Cut the L-shaped tabletop ({TABLE_LENGTH} × {TABLE_WIDTH} mm plus the "
-            f"{EXT_LENGTH} × {EXT_DEPTH} mm extension) from {TABLE_THICKNESS} mm steamed "
-            "beech (edge-glued) — see the tabletop part drawing.",
+            f"{EXT_LENGTH} × {EXT_DEPTH} mm extension) from {TABLE_THICKNESS} mm oak "
+            "(edge-glued) — see the tabletop part drawing.",
             "With the frame complete and squared, lay the top — this is the last "
             "structural element; nothing load-bearing goes on after it.",
-            "Two-person lift: the beech top weighs ≈ 60–70 kg. Check overhang is equal.",
+            "Two-person lift: the oak top weighs ≈ 85–90 kg. Check overhang is equal.",
             "Fix from below through apron and rail top edges using figure-8 clips or "
             "pocket screws.",
             "Allow for wood movement — do not fully glue to frame.",
@@ -703,19 +725,22 @@ IKEA_STEPS = [
         "title": "Step 6 — Hang Slat Panels",
         "icon": "6",
         "bullets": [
-            f"Cut slats to {SLAT_HEIGHT} mm from 30×27 mm timber (rip 30 mm strips off the "
-            "27 mm board). Start 20 mm above floor, stop 10 mm below the top underside. "
-            "Screw to mounting rails.",
+            f"Cut the {SLAT_WIDTH}×{SLAT_DEPTH} mm oak slats to {SLAT_HEIGHT} mm. "
+            "Start 20 mm above floor, stop 10 mm below the top underside. "
+            "Screw to mounting rails from behind.",
             f"Left side: the two slats under the front apron are {SHORT_SLAT_HEIGHT} mm, "
             "stopping 10 mm below the apron's bottom edge (see BOM).",
-            "Even ~11 mm gaps, set out evenly across each wall — a scrap spacer helps.",
-            "Drive 2× 3.5×35 mm screws per slat end (top and bottom rail).",
+            f"Even ~{SLAT_GAP:.0f} mm gaps, set out evenly across each wall — a scrap spacer "
+            f"helps.",
+            f"Drive 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm screws per rail from "
+            f"behind, through the "
+            "rail into each slat (pre-drill); easiest with the panel laid flat.",
             "Front panel: slats run vertically across X, spaced along X.",
             "Left side panel: slats run vertically across Y, spaced along Y.",
         ],
         "parts": [
-            "Slat 30×27 mm — see BOM for qty and length",
-            "Wood screw 3.5×35 mm — see BOM for qty",
+            f"Slat {SLAT_WIDTH}×{SLAT_DEPTH} mm — see BOM for qty and length",
+            f"Wood screw {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm — see BOM for qty",
         ],
     },
 ]
@@ -815,7 +840,7 @@ def page_details(c, page_num, total_pages):
         ("Aprons (side)", f"{APRON_THICKNESS} × {APRON_HEIGHT} mm oak (top flush with leg tops)"),
         (
             "Front apron (seg A)",
-            f"{FRONT_APRON_THICKNESS} × {FRONT_APRON_HEIGHT} mm beech strip (shallow, clears cart)",
+            f"{FRONT_APRON_THICKNESS} × {FRONT_APRON_HEIGHT} mm oak slat (shallow, clears cart)",
         ),
         ("Tool cart clearance", f"{front_apron_clearance:.0f} mm under front apron"),
         (
@@ -827,7 +852,11 @@ def page_details(c, page_num, total_pages):
             f"{SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm board (un-ripped), "
             "flush w/ inner leg face",
         ),
-        ("Slats", "30 × 27 mm, even ~11 mm gaps, ~11 mm recessed"),
+        (
+            "Slats",
+            f"{SLAT_WIDTH} × {SLAT_DEPTH} mm, even {SLAT_GAP:.1f} mm gaps, "
+            f"{SLAT_WALL_INSET} mm recessed (see section sheet)",
+        ),
     ]
 
     tx = MARGIN + 4 * mm
@@ -852,7 +881,8 @@ def page_details(c, page_num, total_pages):
         (
             "1. LEG TO APRON & STRETCHER",
             [
-                f"2× pocket screws ({POCKET_SCREW_LENGTH} mm) per joint.",
+                f"Beam end sits {HOUSING_DEPTH} mm in a housing routed across the leg face.",
+                f"2× pocket screws ({POCKET_SCREW_LENGTH} mm) per joint keep it seated.",
                 "Members are 80×80 oak like the legs — faces flush both sides.",
                 "Pre-drill and countersink to avoid splitting.",
             ],
@@ -861,7 +891,8 @@ def page_details(c, page_num, total_pages):
             "2. BACK APRONS (flush with wall)",
             [
                 f"{APRON_THICKNESS}×{APRON_HEIGHT} mm oak, back face flush with the wall.",
-                "Two pieces, one per bay, each butting a leg face at both ends.",
+                f"Two pieces, one per bay: {HOUSING_DEPTH} mm housed in the middle leg, "
+                "butting the corner leg (the side beam is housed there).",
                 "Back frame is built first and levelled on its legs — the datum.",
                 "Then screwed to the wall (6×80 into 18 mm OSB) for racking only; "
                 "all six legs carry the load.",
@@ -878,10 +909,12 @@ def page_details(c, page_num, total_pages):
         (
             "4. SLAT WALL MOUNTING (decorative cladding, last)",
             [
-                "Mounting rails (front + ext-left, 42×150 board, un-ripped) go in with the "
+                f"Mounting rails (front + ext-left, {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} "
+                f"board, un-ripped) go in with the "
                 "frame (steps 2–4).",
-                "Slats fixed with 2× 3.5×35 mm screws per rail.",
-                "Even ~11 mm gaps; 20 mm float above floor.",
+                f"Slats fixed from behind with 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH} mm "
+                f"screws per rail.",
+                f"Even ~{SLAT_GAP:.0f} mm gaps; 20 mm float above floor.",
             ],
         ),
     ]
@@ -1091,7 +1124,7 @@ def page_tabletop_drawing(c, page_num, total_pages, iso_rl):
     note_x = ox + (draw_w - ext_l) / 2
     note_y = G[1] + main_d / 2
     c.drawCentredString(note_x, note_y + 4 * mm, f"Thickness: {TABLE_THICKNESS} mm")
-    c.drawCentredString(note_x, note_y, "Steamed beech 52 mm")
+    c.drawCentredString(note_x, note_y, f"Oak {TABLE_THICKNESS} mm")
     c.drawCentredString(note_x, note_y - 4 * mm, "Edge-glued · 4 boards")
     c.drawCentredString(note_x, note_y - 8 * mm, f"{N_PLANKS} × {PLANK_W_MM} × 2700 mm")
 
@@ -1172,12 +1205,15 @@ def _draw_iso_box(c, ox, oy, w, d, h, scale, label, dims_text):
 
 
 JOINERY_MAP = {
-    "Leg": "Receives stretchers/aprons/rails on its faces — butt joints, no mortising",
-    "Stretcher": "Both ends: 2× pocket screw holes (Kreg jig) + glue",
-    "Apron": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
+    "Leg": f"{HOUSING_DEPTH}mm housings routed across the faces for the 80×80 beams; rails butt",
+    "Stretcher": f"Both ends {HOUSING_DEPTH}mm into a leg housing; 2× pocket screws + glue",
+    "Apron": "Both ends: 2× pocket screw holes; 80×80 aprons sit in leg housings",
     "Mounting rail": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
-    "Rail": "Both ends: 2× pocket screw holes (Kreg jig, 50°)",
-    "Slat": "Both ends: Ø3mm pilot hole, 2× 3.5×35mm screw per rail",
+    "Rail": f"Both ends {HOUSING_DEPTH}mm into a leg housing; 2× pocket screws",
+    "Slat": (
+        f"Ø3mm pilot holes; 2× {SLAT_SCREW_DIAMETER}×{SLAT_SCREW_LENGTH}mm screw per rail, "
+        f"from behind"
+    ),
     "Tabletop": "Figure-8 clips or pocket screws from below; no glue to frame",
 }
 
@@ -1350,11 +1386,14 @@ def _draw_part_cell(c, bx, by, bw, bh, name, w_mm, d_mm, l_mm, qty, note=""):
 
     # ── Joinery geometry on views ────────────────────────────────────────────
     if "leg" in name.lower():
-        # Front view: members butt-join to the leg faces — no mortising
         if l_mm > 0 and front_h_pt > 0:
             c.setFont("Helvetica", 5.5)
             c.setFillColor(colors.HexColor("#003366"))
-            c.drawString(front_x + 2 * mm, front_y + front_h_pt * 0.5, "butt joints — no mortising")
+            c.drawString(
+                front_x + 2 * mm,
+                front_y + front_h_pt * 0.5,
+                f"{HOUSING_DEPTH} mm housings for the beams",
+            )
 
     elif any(k in name.lower() for k in ("stretcher", "apron", "rail")):
         # Front face: angled lines at each end showing pocket screw holes
@@ -1467,6 +1506,554 @@ def page_timber_parts(c, page_num, total_pages):
     c.showPage()
 
 
+C_SEC_OAK = "#D4A96A"
+C_SEC_SLAT = "#EBD3A3"
+C_SEC_BEECH = "#F1E0BC"
+C_SEC_BEYOND = "#F3EDE2"
+C_SEC_EDGE = "#4A3520"
+C_SEC_NOTE = "#1A1A6E"
+
+
+def _cut_rect(c, x, y, w, h, fill, hatch=True):
+    """Filled rectangle; a diagonal hatch (clipped to the outline) marks a cut face."""
+    c.saveState()
+    c.setFillColor(colors.HexColor(fill))
+    c.setStrokeColor(colors.HexColor(C_SEC_EDGE))
+    c.setLineWidth(0.6 if hatch else 0.4)
+    c.rect(x, y, w, h, stroke=1, fill=1)
+    if hatch:
+        p = c.beginPath()
+        p.rect(x, y, w, h)
+        c.clipPath(p, stroke=0, fill=0)
+        c.setLineWidth(0.25)
+        c.setStrokeColor(colors.HexColor("#8A5A3A"))
+        step = 2.2 * mm
+        for i in range(int((w + h) / step) + 2):
+            d = i * step
+            c.line(x + d - h, y, x + d, y + h)
+    c.restoreState()
+
+
+def _break_line(c, x1, y1, x2, y2, amp=1.2 * mm):
+    """Zigzag break symbol between two points (member continues beyond the drawing)."""
+    dx, dy = x2 - x1, y2 - y1
+    length = math.hypot(dx, dy) or 1
+    nx, ny = -dy / length * amp, dx / length * amp
+    pts = [(x1, y1)]
+    for i, t in enumerate((0.35, 0.5, 0.65)):
+        s = 1 if i == 1 else -1
+        pts.append((x1 + dx * t + nx * s, y1 + dy * t + ny * s))
+    pts.append((x2, y2))
+    c.saveState()
+    c.setStrokeColor(colors.white)
+    c.setLineWidth(2.0)
+    for (ax, ay), (bx, by) in itertools.pairwise(pts):
+        c.line(ax, ay, bx, by)
+    c.setStrokeColor(colors.HexColor(C_SEC_EDGE))
+    c.setLineWidth(0.5)
+    for (ax, ay), (bx, by) in itertools.pairwise(pts):
+        c.line(ax, ay, bx, by)
+    c.restoreState()
+
+
+def _note(c, x, y, text, size=6.5, bold=False, color=C_SEC_NOTE, align="left"):
+    c.setFillColor(colors.HexColor(color))
+    c.setFont("Helvetica-Bold" if bold else "Helvetica", size)
+    if align == "center":
+        c.drawCentredString(x, y, text)
+    elif align == "right":
+        c.drawRightString(x, y, text)
+    else:
+        c.drawString(x, y, text)
+    c.setFillColor(colors.black)
+
+
+def _leader(c, x1, y1, x2, y2):
+    c.saveState()
+    c.setStrokeColor(colors.HexColor(C_SEC_NOTE))
+    c.setLineWidth(0.3)
+    c.line(x1, y1, x2, y2)
+    c.circle(x1, y1, 0.5 * mm, stroke=1, fill=1)
+    c.restoreState()
+
+
+def _dashed_face_line(c, x1, y1, x2, y2):
+    c.saveState()
+    c.setStrokeColor(colors.HexColor("#B42318"))
+    c.setLineWidth(0.4)
+    c.setDash(2, 2)
+    c.line(x1, y1, x2, y2)
+    c.restoreState()
+
+
+def _panel_frame(c, x, y, w, h, label):
+    c.setLineWidth(0.3)
+    c.setStrokeColor(colors.HexColor("#aaaaaa"))
+    c.rect(x, y, w, h)
+    c.setFont("Helvetica-Bold", 8)
+    c.setFillColor(colors.black)
+    c.drawCentredString(x + w / 2, y + 3 * mm, label)
+
+
+def _section_corner_plan(c, px, py, pw, ph):
+    """Panel A: plan section through the ext front-left corner leg at slat-rail height, 1:2."""
+    s = 0.5 * mm
+    run = 180
+    gap = SLAT_GAP
+    pitch = SLAT_WIDTH + gap
+    inset = SLAT_WALL_INSET
+    rail_t = SLAT_RAIL_THICKNESS
+    ox = px + 28 * mm
+    oy = py + 34 * mm
+
+    def P(mx, my):  # noqa: N802
+        return ox + mx * s, oy + my * s
+
+    def R(mx, my, mw, mh, fill, hatch=True):  # noqa: N802
+        x, y = P(mx, my)
+        _cut_rect(c, x, y, mw * s, mh * s, fill, hatch)
+
+    R(0, 0, LEG_WIDTH, LEG_DEPTH, C_SEC_OAK)
+    R(LEG_WIDTH - rail_t, LEG_DEPTH, rail_t, run, C_SEC_OAK)
+    R(LEG_WIDTH, LEG_DEPTH - rail_t, run, rail_t, C_SEC_OAK)
+
+    y = LEG_DEPTH + gap
+    while y + SLAT_WIDTH <= LEG_DEPTH + run:
+        R(inset, y, SLAT_DEPTH, SLAT_WIDTH, C_SEC_SLAT)
+        y += pitch
+    x = LEG_WIDTH + gap
+    while x + SLAT_WIDTH <= LEG_WIDTH + run:
+        R(x, inset, SLAT_WIDTH, SLAT_DEPTH, C_SEC_SLAT)
+        x += pitch
+
+    _break_line(c, *P(LEG_WIDTH - rail_t, LEG_DEPTH + run), *P(LEG_WIDTH, LEG_DEPTH + run))
+    _break_line(c, *P(LEG_WIDTH + run, LEG_DEPTH - rail_t), *P(LEG_WIDTH + run, LEG_DEPTH))
+
+    _dashed_face_line(c, *P(0, LEG_DEPTH), *P(0, LEG_DEPTH + run + 10))
+    _dashed_face_line(c, *P(LEG_WIDTH, 0), *P(LEG_WIDTH + run + 10, 0))
+
+    draw_dimension_line(c, *P(0, 0), *P(inset, 0), f"{inset}", side="bottom", offset=6 * mm)
+    draw_dimension_line(
+        c, *P(inset, 0), *P(inset + SLAT_DEPTH, 0), f"{SLAT_DEPTH}", side="bottom", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(LEG_WIDTH - rail_t, 0), *P(LEG_WIDTH, 0), f"{rail_t}", side="bottom", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(0, 0), *P(LEG_WIDTH, 0), f"{LEG_WIDTH}", side="bottom", offset=15 * mm
+    )
+
+    draw_dimension_line(c, *P(0, 0), *P(0, inset), f"{inset}", side="left", offset=6 * mm)
+    draw_dimension_line(
+        c, *P(0, inset), *P(0, inset + SLAT_DEPTH), f"{SLAT_DEPTH}", side="left", offset=6 * mm
+    )
+    draw_dimension_line(
+        c, *P(0, LEG_DEPTH - rail_t), *P(0, LEG_DEPTH), f"{rail_t}", side="left", offset=6 * mm
+    )
+    draw_dimension_line(c, *P(0, 0), *P(0, LEG_DEPTH), f"{LEG_DEPTH}", side="left", offset=15 * mm)
+
+    y0 = LEG_DEPTH + gap
+    draw_dimension_line(
+        c, *P(inset, y0), *P(inset, y0 + SLAT_WIDTH), f"{SLAT_WIDTH}", side="left", offset=10 * mm
+    )
+    draw_dimension_line(
+        c,
+        *P(inset, y0 + SLAT_WIDTH),
+        *P(inset, y0 + pitch),
+        f"{gap:.1f}",
+        side="left",
+        offset=10 * mm,
+    )
+
+    lx, ly = P(LEG_WIDTH / 2, LEG_DEPTH / 2)
+    _note(c, lx, ly + 2, "LEG 80×80", bold=True, align="center", color=C_SEC_EDGE)
+    _note(c, lx, ly - 6, "ext front-left corner", align="center", color=C_SEC_EDGE)
+
+    rx, ry = P(LEG_WIDTH + 2, LEG_DEPTH + run * 0.62)
+    _leader(c, *P(LEG_WIDTH - rail_t / 2, LEG_DEPTH + run * 0.62), rx + 6 * mm, ry)
+    _note(
+        c,
+        rx + 7 * mm,
+        ry + 3,
+        f"SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} — side wall",
+        bold=True,
+    )
+    _note(c, rx + 7 * mm, ry - 5, "flush with the leg's inner face")
+
+    fx, fy = P(LEG_WIDTH + run * 0.55, LEG_DEPTH - rail_t / 2)
+    _leader(c, fx, fy, fx, fy + 18 * mm)
+    _note(
+        c,
+        fx,
+        fy + 19 * mm + 3,
+        f"SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT} — front wall",
+        bold=True,
+        align="center",
+    )
+    _note(c, fx, fy + 19 * mm - 5, "flush with the leg's back face", align="center")
+
+    sx, sy = P(inset + SLAT_DEPTH / 2, LEG_DEPTH + gap * 2 + SLAT_WIDTH * 1.5)
+    _leader(c, sx, sy, sx - 22 * mm, sy + 26 * mm)
+    _note(
+        c,
+        sx - 22 * mm,
+        sy + 27 * mm + 3,
+        f"SLAT {SLAT_WIDTH}×{SLAT_DEPTH}",
+        bold=True,
+        align="center",
+    )
+    _note(c, sx - 22 * mm, sy + 27 * mm - 5, "butts the rail face", align="center")
+
+    ex, ey = P(0, LEG_DEPTH + run + 10)
+    _note(c, ex + 1 * mm, ey + 1.5 * mm + 7, "leg outer face", color="#B42318")
+    _note(c, ex + 1 * mm, ey + 1.5 * mm, f"slat face {inset} mm inside it", color="#B42318")
+    ex2, ey2 = P(LEG_WIDTH + run + 10, 0)
+    _note(c, ex2, ey2 - 1 * mm - 6, "leg front face", color="#B42318", align="right")
+    _note(
+        c, ex2, ey2 - 1 * mm - 13, f"slat face {inset} mm behind it", color="#B42318", align="right"
+    )
+
+    _panel_frame(
+        c, px, py, pw, ph, "A — PLAN SECTION, EXT FRONT-LEFT CORNER LEG (rail height) · 1:2"
+    )
+
+
+def _section_wall_vertical(c, px, py, pw, ph):
+    """Panel B: vertical section through the left side slat wall, 1:2.5, broken in the middle."""
+    s = 0.4 * mm
+    inset = SLAT_WALL_INSET
+    rail_t = SLAT_RAIL_THICKNESS
+    lo_top = 240
+    hi_bot = 830
+    shift = hi_bot - lo_top
+    top_z = LEG_HEIGHT + TABLE_THICKNESS
+    ox = px + 30 * mm
+    oy = py + 23 * mm
+
+    def Z(mz):  # noqa: N802
+        return oy + (mz if mz <= lo_top else mz - shift) * s
+
+    def X(mx):  # noqa: N802
+        return ox + mx * s
+
+    def VR(x0, x1, z0, z1, fill, hatch=True):  # noqa: N802
+        for a, b in ((max(z0, -30), min(z1, lo_top)), (max(z0, hi_bot), min(z1, top_z + 20))):
+            if b > a:
+                _cut_rect(c, X(x0), Z(a), (x1 - x0) * s, (b - a) * s, fill, hatch)
+
+    VR(0, LEG_WIDTH, 0, LEG_HEIGHT, C_SEC_BEYOND, hatch=False)
+    VR(LEG_WIDTH - rail_t, LEG_WIDTH, SLAT_BOTTOM_Z, SLAT_BOTTOM_Z + SLAT_RAIL_HEIGHT, C_SEC_OAK)
+    VR(LEG_WIDTH - rail_t, LEG_WIDTH, LEG_HEIGHT - SLAT_RAIL_HEIGHT, LEG_HEIGHT, C_SEC_OAK)
+    VR(inset, inset + SLAT_DEPTH, SLAT_BOTTOM_Z, SLAT_BOTTOM_Z + SLAT_HEIGHT, C_SEC_SLAT)
+    VR(-45, LEG_WIDTH + 45, LEG_HEIGHT, top_z, C_SEC_BEECH)
+
+    c.setStrokeColor(colors.black)
+    c.setLineWidth(0.8)
+    c.line(X(-50), Z(0), X(LEG_WIDTH + 50), Z(0))
+    _note(c, X(LEG_WIDTH + 50), Z(0) - 7, "floor", color="#333333", align="right")
+
+    bx0, bx1 = X(-50), X(LEG_WIDTH + 50)
+    _break_line(c, bx0, Z(lo_top), bx1, Z(lo_top), amp=1.5 * mm)
+    _break_line(c, bx0, Z(hi_bot) - 0.1, bx1, Z(hi_bot) - 0.1, amp=1.5 * mm)
+    _note(c, (bx0 + bx1) / 2, Z(lo_top) + 2.5 * mm, "— broken —", color="#777777", align="center")
+
+    _dashed_face_line(c, X(0), Z(0), X(0), Z(LEG_HEIGHT))
+
+    dx = X(LEG_WIDTH + 50)
+    draw_dimension_line(
+        c, dx, Z(0), dx, Z(SLAT_BOTTOM_Z), f"{SLAT_BOTTOM_Z}", side="right", offset=4 * mm
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z),
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_RAIL_HEIGHT),
+        f"{SLAT_RAIL_HEIGHT}",
+        side="right",
+        offset=4 * mm,
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(LEG_HEIGHT - SLAT_RAIL_HEIGHT),
+        dx,
+        Z(LEG_HEIGHT),
+        f"{SLAT_RAIL_HEIGHT}",
+        side="right",
+        offset=4 * mm,
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_HEIGHT),
+        dx,
+        Z(LEG_HEIGHT),
+        f"{SLAT_TOP_CLEARANCE}",
+        side="right",
+        offset=11 * mm,
+    )
+    draw_dimension_line(
+        c, dx, Z(LEG_HEIGHT), dx, Z(top_z), f"{TABLE_THICKNESS}", side="right", offset=4 * mm
+    )
+    draw_dimension_line(
+        c,
+        dx,
+        Z(SLAT_BOTTOM_Z),
+        dx,
+        Z(SLAT_BOTTOM_Z + SLAT_HEIGHT),
+        f"slat {SLAT_HEIGHT} (broken)",
+        side="right",
+        offset=18 * mm,
+    )
+    draw_dimension_line(
+        c, dx, Z(0), dx, Z(LEG_HEIGHT), f"leg {LEG_HEIGHT} (broken)", side="right", offset=25 * mm
+    )
+
+    zb = Z(0)
+    draw_dimension_line(c, X(0), zb, X(inset), zb, f"{inset}", side="bottom", offset=5 * mm)
+    draw_dimension_line(
+        c, X(inset), zb, X(inset + SLAT_DEPTH), zb, f"{SLAT_DEPTH}", side="bottom", offset=5 * mm
+    )
+    draw_dimension_line(
+        c, X(LEG_WIDTH - rail_t), zb, X(LEG_WIDTH), zb, f"{rail_t}", side="bottom", offset=5 * mm
+    )
+    draw_dimension_line(
+        c, X(0), zb, X(LEG_WIDTH), zb, f"{LEG_WIDTH}", side="bottom", offset=12 * mm
+    )
+
+    _note(c, X(59), Z(215), "LEG", bold=True, align="center", color="#8a8a8a")
+    _note(c, X(59), Z(215) - 7, "(beyond,", align="center", color="#8a8a8a")
+    _note(c, X(59), Z(215) - 14, "not cut)", align="center", color="#8a8a8a")
+
+    tx = X(-48)
+    _note(c, X(-50) - 1 * mm, Z(top_z - 30), "TOP 52", bold=True, color=C_SEC_EDGE, align="right")
+    _leader(c, X(LEG_WIDTH - rail_t / 2), Z(LEG_HEIGHT - 60), tx, Z(LEG_HEIGHT - 60))
+    _note(c, tx, Z(LEG_HEIGHT - 60) + 2, "TOP RAIL", bold=True, align="right")
+    _note(c, tx, Z(LEG_HEIGHT - 60) - 6, f"{SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}", align="right")
+    _leader(c, X(LEG_WIDTH - rail_t / 2), Z(SLAT_BOTTOM_Z + 90), tx, Z(SLAT_BOTTOM_Z + 90))
+    _note(c, tx, Z(SLAT_BOTTOM_Z + 90) + 2, "BOTTOM RAIL", bold=True, align="right")
+    _note(
+        c, tx, Z(SLAT_BOTTOM_Z + 90) - 6, f"{SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}", align="right"
+    )
+    _leader(c, X(inset + SLAT_DEPTH / 2), Z(220), tx, Z(220))
+    _note(c, tx, Z(220) + 2, f"SLAT {SLAT_WIDTH}×{SLAT_DEPTH}", bold=True, align="right")
+    _note(c, tx, Z(220) - 6, f"{SLAT_BOTTOM_Z} mm off the floor", align="right")
+    _note(
+        c,
+        X(0) - 1.5 * mm,
+        Z(hi_bot + 30),
+        "leg outer face",
+        color="#B42318",
+        align="right",
+        size=5.5,
+    )
+
+    _panel_frame(c, px, py, pw, ph, "B — VERTICAL SECTION, LEFT SIDE SLAT WALL · 1:2.5 (broken)")
+
+
+def _section_column_plan(c, px, py, pw, ph):
+    """Panel C: plan at apron height through the ext-left leg column, 1:5, wall at the top."""
+    s = 0.2 * mm
+    cx = ext_left_leg_x
+    x_min, x_max = cx - 160, cx + 260
+    y_min, y_max = ext_front_leg_y - 70, wall_back_y + 70
+    ox = px + pw - (x_max - x_min) * s - 3 * mm
+    oy = py + 14 * mm
+
+    def P(mx, my):  # noqa: N802
+        return ox + (mx - x_min) * s, oy + (my - y_min) * s
+
+    def R(x0, x1, y0, y1, fill, hatch=True):  # noqa: N802
+        x0, x1 = max(x0, x_min), min(x1, x_max)
+        y0, y1 = max(y0, y_min), min(y1, y_max)
+        if x1 > x0 and y1 > y0:
+            X, Y = P(x0, y0)
+            _cut_rect(c, X, Y, (x1 - x0) * s, (y1 - y0) * s, fill, hatch)
+
+    half = LEG_WIDTH / 2
+    rail_t = SLAT_RAIL_THICKNESS
+    inset = SLAT_WALL_INSET
+    gap = SLAT_GAP
+    pitch = SLAT_WIDTH + gap
+
+    wall_face = wall_back_y + half
+    R(x_min, x_max, wall_face, y_max, "#E6E6E6")
+    _note(c, *P(x_min + 10, wall_face + 25), "WALL (OSB)", color="#555555", size=6)
+
+    R(x_min, cx - half, back_apron_y - half, back_apron_y + half, C_SEC_OAK)
+    R(cx + half, x_max, back_apron_y - half, back_apron_y + half, C_SEC_OAK)
+    R(
+        x_min,
+        cx + half - rail_t,
+        front_apron_y - FRONT_APRON_THICKNESS / 2,
+        front_apron_y + FRONT_APRON_THICKNESS / 2,
+        C_SEC_BEECH,
+    )
+    R(cx + half - rail_t, cx + half, ext_front_leg_y + half, wall_back_y - half, C_SEC_OAK)
+    R(cx + half, x_max, ext_front_leg_y + half - rail_t, ext_front_leg_y + half, C_SEC_OAK)
+    for y in side_slat_ys():
+        if side_slat_height(y) == SLAT_HEIGHT:
+            R(
+                cx - half + inset,
+                cx - half + inset + SLAT_DEPTH,
+                y - SLAT_WIDTH / 2,
+                y + SLAT_WIDTH / 2,
+                C_SEC_SLAT,
+            )
+    x = cx + half + gap
+    while x + SLAT_WIDTH <= x_max:
+        R(
+            x,
+            x + SLAT_WIDTH,
+            ext_front_leg_y - half + inset,
+            ext_front_leg_y - half + inset + SLAT_DEPTH,
+            C_SEC_SLAT,
+        )
+        x += pitch
+    R(cx - half, cx + half, ext_front_leg_y - half, ext_front_leg_y + half, C_SEC_OAK)
+    R(cx - half, cx + half, wall_back_y - half, wall_back_y + half, C_SEC_OAK)
+
+    for yy, h in ((back_apron_y, half), (front_apron_y, FRONT_APRON_THICKNESS / 2)):
+        _break_line(c, *P(x_min, yy - h), *P(x_min, yy + h))
+    _break_line(c, *P(x_max, back_apron_y - half), *P(x_max, back_apron_y + half))
+    _break_line(c, *P(x_max, ext_front_leg_y + half - rail_t), *P(x_max, ext_front_leg_y + half))
+
+    _dashed_face_line(c, *P(cx - half, ext_front_leg_y - half), *P(cx - half, wall_back_y + half))
+    _dashed_face_line(c, *P(cx - half, ext_front_leg_y - half), *P(x_max, ext_front_leg_y - half))
+
+    lx = P(x_min, 0)[0] - 2 * mm
+    bx = P(cx + 65, 0)[0]
+    _note(
+        c,
+        *P(cx, wall_back_y - 3),
+        "WALL LEG",
+        bold=True,
+        align="center",
+        size=5.5,
+        color=C_SEC_EDGE,
+    )
+    _note(
+        c,
+        *P(cx, ext_front_leg_y - 3),
+        "CORNER LEG",
+        bold=True,
+        align="center",
+        size=5.5,
+        color=C_SEC_EDGE,
+    )
+    _note(c, lx, P(0, back_apron_y)[1] - 2, "BACK APRON A 80×80 — no slats", align="right", size=6)
+    _note(c, bx, P(0, back_apron_y - half - 30)[1], "BACK APRON B 80×80 — no slats", size=6)
+    _note(
+        c,
+        lx,
+        P(0, front_apron_y)[1] - 2,
+        f"FRONT APRON {FRONT_APRON_THICKNESS}×{FRONT_APRON_HEIGHT} (oak slat)",
+        align="right",
+        size=6,
+        bold=True,
+    )
+    _note(
+        c, lx, P(0, front_apron_y)[1] - 9, "flush with the main front legs,", align="right", size=6
+    )
+    _note(
+        c,
+        lx,
+        P(0, front_apron_y)[1] - 16,
+        "ends at the slat rail; 2 slats stop below it",
+        align="right",
+        size=6,
+    )
+    _note(
+        c,
+        lx,
+        P(0, -60)[1],
+        f"SIDE SLATS {SLAT_WIDTH}×{SLAT_DEPTH}",
+        align="right",
+        size=6,
+        bold=True,
+    )
+    _note(c, lx, P(0, -60)[1] - 7, f"{inset} mm inside the leg face", align="right", size=6)
+    _note(
+        c,
+        bx,
+        P(0, 0)[1],
+        f"SIDE SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}",
+        size=6,
+        bold=True,
+    )
+    _note(c, bx, P(0, 0)[1] - 7, "flush with the inner leg face", size=6)
+    _note(
+        c,
+        bx,
+        P(0, ext_front_leg_y + 80)[1],
+        f"FRONT SLAT RAIL {SLAT_RAIL_THICKNESS}×{SLAT_RAIL_HEIGHT}",
+        size=6,
+        bold=True,
+    )
+    _note(c, bx, P(0, ext_front_leg_y + 80)[1] - 7, "flush with the leg back", size=6)
+    yb = oy - 3 * mm
+    _note(c, bx, yb, f"FRONT SLATS {SLAT_WIDTH}×{SLAT_DEPTH}", size=6, bold=True)
+    _note(c, bx, yb - 7, f"{inset} mm behind the leg face", size=6)
+    _note(
+        c,
+        P(cx - half - 10, 0)[0],
+        yb,
+        "section A = this corner leg, enlarged",
+        align="right",
+        size=5.5,
+        color="#777777",
+    )
+
+    _panel_frame(c, px, py, pw, ph, "C — PLAN AT APRON HEIGHT (z 975), EXT-LEFT LEG COLUMN · 1:5")
+
+
+def page_slat_sections(c, page_num, total_pages):
+    """Section sheet: the slat rails, the slat recess, and the 80x80 members that carry no slats."""
+    content_y = MARGIN + TITLE_H + 4 * mm
+    content_h = PAGE_H - content_y - MARGIN
+
+    c.setFont("Helvetica-Bold", 11)
+    c.setFillColor(colors.black)
+    c.drawString(MARGIN, content_y + content_h + 2 * mm, "SECTION DETAILS — SLAT WALLS")
+
+    notes_h = 22 * mm
+    panel_y = content_y + notes_h
+    panel_h = content_h - notes_h - 2 * mm
+    gutter = 3 * mm
+    w_a = DRAW_W * 0.36
+    w_b = DRAW_W * 0.30
+    w_c = DRAW_W - w_a - w_b - 2 * gutter
+
+    _section_corner_plan(c, MARGIN, panel_y, w_a, panel_h)
+    _section_wall_vertical(c, MARGIN + w_a + gutter, panel_y, w_b, panel_h)
+    _section_column_plan(c, MARGIN + w_a + w_b + 2 * gutter, panel_y, w_c, panel_h)
+
+    c.setFillColor(colors.black)
+    c.setFont("Helvetica", 7.5)
+    lines = [
+        f"• Slat rails are {SLAT_RAIL_THICKNESS} × {SLAT_RAIL_HEIGHT} mm board (un-ripped), set "
+        f"flush with the "
+        f"inner face of the {LEG_WIDTH} × {LEG_DEPTH} legs. Recess = {LEG_DEPTH} − "
+        f"{SLAT_RAIL_THICKNESS} − "
+        f"{SLAT_DEPTH} = {SLAT_WALL_INSET} mm: the slat face sits {SLAT_WALL_INSET} mm inside "
+        f"the leg face on both walls.",
+        "• The 80 × 80 members (left side apron + stretcher, back aprons A/B, right side top "
+        "rail) carry no slats. "
+        "Slats stop at the leg faces and never touch an 80 × 80 member.",
+        f"• Slats {SLAT_WIDTH} × {SLAT_DEPTH} × {SLAT_HEIGHT} mm, {SLAT_GAP:.1f} mm gaps, "
+        f"bottom {SLAT_BOTTOM_Z} mm "
+        f"off the floor, top {SLAT_TOP_CLEARANCE} mm under the tabletop. The 2 side slats under "
+        f"the front apron are "
+        f"{SHORT_SLAT_HEIGHT} mm. Scales are true when printed at 100% on A3.",
+    ]
+    for i, line in enumerate(lines):
+        c.drawString(MARGIN + 2 * mm, content_y + notes_h - 6 * mm - i * 5.2 * mm, line)
+
+    draw_title_block(c, page_num, total_pages, "Section Details — Slat Walls")
+    c.showPage()
+
+
 def page_joinery_detail(c, page_num, total_pages):
     """Detail page: pocket-screw joinery — the only joint used in the frame."""
     content_y = MARGIN + TITLE_H + 4 * mm
@@ -1477,17 +2064,18 @@ def page_joinery_detail(c, page_num, total_pages):
     c.drawString(
         MARGIN,
         content_y + content_h + 2 * mm,
-        "JOINERY DETAIL — POCKET-SCREW FRAME JOINTS",
+        "JOINERY DETAIL — HOUSED, POCKET-SCREWED FRAME JOINTS",
     )
 
     # ── Notes strip at bottom ────────────────────────────────────────────────
     notes_h = 26 * mm
     notes_y = content_y + 2 * mm
     notes = [
-        "All frame joints (legs to stretchers, aprons and rails) are pocket-screwed "
-        "— no mortise & tenon, no recesses to cut.",
+        f"The 80×80 beams sit in {HOUSING_DEPTH} mm housings routed across the leg faces "
+        "(beam lengths in the BOM include them); slat rails and front apron butt the legs. "
+        "At the two back corner legs only the side beam is housed; the back apron butts.",
         f"2× {POCKET_SCREW_LENGTH} mm pocket screws per joint end (Kreg-style jig), "
-        "with wood glue on the butt face.",
+        "with wood glue in the joint.",
         "Back frame (legs + 2 aprons) is levelled on its legs first, then screwed to "
         "the OSB wall against racking.  "
         "Tabletop: figure-8 clips from below (wood-movement allowance).",
@@ -2156,8 +2744,8 @@ def main(force_render: bool = False):
         )
 
     total_pages = (
-        1 + 1 + 1 + 1 + len(IKEA_STEPS) + 1 + 3
-    )  # title + BOM + elev + plan + ikea*5 + details + tabletop + joinery + timber
+        1 + 1 + 1 + 1 + len(IKEA_STEPS) + 1 + 4
+    )  # title + BOM + elev + plan + ikea*5 + details + tabletop + joinery + timber + sections
 
     half_w = DRAW_W / 2 - 2 * mm
     content_y = MARGIN + TITLE_H + 4 * mm
@@ -2197,6 +2785,8 @@ def main(force_render: bool = False):
     page_joinery_detail(c, pn, total_pages)
     pn += 1
     page_timber_parts(c, pn, total_pages)
+    pn += 1
+    page_slat_sections(c, pn, total_pages)
     pn += 1
 
     c.save()
